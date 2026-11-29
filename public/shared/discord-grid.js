@@ -7,6 +7,7 @@
 import { clampRect } from './geometry.js';
 import { autoLayout } from './bulk.js';
 import { avoidZones } from './zones.js';
+import { unionRect } from './align.js';
 
 const GAP = 7;
 // frame.call: hasil Kalibrasi { x, y, w, h, fw, fh } diukur di capture fw x fh; capture ukuran lain = diskalakan.
@@ -76,16 +77,17 @@ export function partySlots(slots, n, frame, makeSlot, gap = 32, kind, zones, sel
     Object.assign(s, m ? { name: m.name, discordId: m.id, discordName: m.name, detect: true, enabled: true } : { name: 'DC ' + (i + 1), discordId: '', discordName: '', detect: false, enabled: true });
   });
   const order = keep.values(); // urutan daftar frame = DC 1..n
-  return { slots: partyPlace(out.map(s => (s.image ? s : order.next().value)), gap, kind, zones, added), dropped: [...drop] };
+  const was = cams.filter(s => s.enabled).map(s => s.place); // kelompok sebelum ada yang keluar: Bebas tetap rata tengah di titik ini
+  return { slots: partyPlace(out.map(s => (s.image ? s : order.next().value)), gap, kind, zones, added, was), dropped: [...drop] };
 }
 
 // Posisi di kanvas OBS untuk Party Voice, selalu rapi: sampai 7 orang satu baris rata bawah, 8-9 rata atas, 10+ kiri-kanan.
 // Hanya frame kamera; frame virtual tetap di tempatnya.
 export const partyKind = n => (n >= 10 ? 'sides' : n >= 8 ? 'top' : 'bottom');
 // kind: susunan yang sedang dipakai (diingat pemanggil); kosong = aturan jumlah orang; 'free' = Bebas (posisi frame dibiarkan).
-// added: id frame yang baru dibuat (di Bebas hanya frame ini yang diberi tempat).
-export function partyPlace(slots, gap = 32, kind, zones, added = new Set()) {
-  if (kind === 'free') return freePlace(slots, gap, zones, added);
+// added: id frame yang baru dibuat; before: posisi frame kamera sebelum ada yang keluar (dipakai Bebas: titik tengah dan jarak).
+export function partyPlace(slots, gap = 32, kind, zones, added = new Set(), before) {
+  if (kind === 'free') return freePlace(slots, gap, zones, added, before);
   const cams = slots.filter(s => !s.image), k = kind || partyKind(cams.length);
   const laid = autoLayout(cams, k, gap);
   const { rects } = avoidZones(laid.map(s => s.place), k, zones, gap); // zona aktif: frame tidak ditaruh di atasnya
@@ -93,14 +95,49 @@ export function partyPlace(slots, gap = 32, kind, zones, added = new Set()) {
   return slots.map(s => (placed.has(s.id) ? { ...s, place: placed.get(s.id) } : s));
 }
 
-// Bebas: frame yang sudah ada tidak dipindah. Frame baru seukuran frame kamera terakhir, menyambung pola dua frame terakhir
-// (kolom turun, baris ke samping); kalau tempat itu terpakai atau keluar kanvas: kanan, kiri, bawah, atas frame terakhir.
-// Tidak ada frame lama sama sekali: susunan aturan jumlah orang. ponytail: tidak ada tempat kosong = ditumpuk di tebakan pertama.
+// Bebas, frame membentuk kolom atau baris (paling banyak satu frame keluar jalur): ditumpuk ulang tanpa celah
+// (orang baru di ujung, yang keluar celahnya ditutup), jarak antar frame tetap, rata tengah di titik tengah kelompok sebelumnya (before).
+// Frame yang keluar jalur dan frame baru ikut ukuran dan jalur kolom/baris itu. Satu frame saja: dekat tepi kiri/kanan = kolom, lainnya baris.
+// Selain itu (berserakan): frame lama diam, frame baru di sebelah frame terakhir (kanan, kiri, bawah, atas yang kosong).
+// Tidak ada frame lama sama sekali: susunan aturan jumlah orang. ponytail: kolom lebih tinggi dari kanvas = mulai dari atas dan lewat bawah.
 const C = { w: 1920, h: 1080 };
 const hit = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
-function freePlace(slots, gap, zones = [], added) {
-  const cams = slots.filter(s => !s.image && !added.has(s.id)).map(s => s.place);
-  if (!cams.length) return partyPlace(slots, gap, '', zones);
+const mid = (r, a) => r[a] + r[a === 'x' ? 'w' : 'h'] / 2;
+function lineOf(rs) { // a = 'y': kolom (tersusun ke bawah), 'x': baris; grp = frame yang sejajar
+  if (rs.length === 1) { const cx = mid(rs[0], 'x') / C.w; return { a: cx < 0.25 || cx > 0.75 ? 'y' : 'x', grp: rs }; }
+  let best = null;
+  for (const a of ['y', 'x']) {
+    const b = a === 'y' ? 'x' : 'y', W = a === 'y' ? 'w' : 'h';
+    for (const r of rs) {
+      const grp = rs.filter(o => Math.abs(mid(o, b) - mid(r, b)) <= r[W] / 2);
+      if (grp.length >= Math.max(2, rs.length - 1) && grp.length > (best?.grp.length ?? 0)) best = { a, grp };
+    }
+  }
+  return best;
+}
+function freePlace(slots, gap, zones = [], added, before) {
+  const old = slots.filter(s => !s.image && !added.has(s.id) && s.enabled);
+  if (!old.length) return partyPlace(slots, gap, '', zones);
+  const line = lineOf(old.map(s => s.place));
+  if (line) {
+    const { a, grp } = line, b = a === 'y' ? 'x' : 'y', L = a === 'y' ? 'h' : 'w';
+    const inLine = old.filter(s => grp.includes(s.place)).sort((p, q) => p.place[a] - q.place[a]);
+    const ref = inLine.at(-1).place;
+    const sorted = [...old].sort((p, q) => p.place[a] - q.place[a]);
+    // jarak terkecil antar frame sejajar, diukur dari kelompok sebelum ada yang keluar: celah bekasnya tidak ikut dipakai
+    const ref0 = (before ?? []).filter(r => Math.abs(mid(r, b) - mid(ref, b)) <= ref[b === 'x' ? 'w' : 'h'] / 2);
+    const lane = (ref0.length > 1 ? ref0 : inLine.map(s => s.place)).toSorted((p, q) => p[a] - q[a]);
+    const spaces = lane.slice(1).map((r, i) => r[a] - lane[i][a] - lane[i][L]).filter(d => d >= 0 && d < ref[L]); // muat satu frame = lubang, bukan jarak
+    const g = spaces.length ? Math.min(...spaces) : gap;
+    const all = [...sorted, ...slots.filter(s => added.has(s.id))]
+      .map(s => ({ id: s.id, r: grp.includes(s.place) ? s.place : { ...s.place, w: ref.w, h: ref.h, [b]: ref[b] } }));
+    const total = all.reduce((t, o) => t + o.r[L], 0) + g * (all.length - 1);
+    const box = unionRect(before?.length ? before : old.map(s => s.place));
+    let p = Math.max(0, Math.min(C[L] - total, box[a] + box[L] / 2 - total / 2));
+    const placed = new Map(all.map(o => { const r = { ...o.r, [a]: p }; p += o.r[L] + g; return [o.id, r]; }));
+    return slots.map(s => (placed.has(s.id) ? { ...s, place: placed.get(s.id) } : s));
+  }
+  const cams = old.map(s => s.place);
   const taken = [...slots.filter(s => !added.has(s.id) && s.enabled).map(s => s.place), ...zones];
   return slots.map(s => {
     if (!added.has(s.id)) return s;
