@@ -10,11 +10,15 @@
   #v { position: fixed; left: 0; top: 0; width: 1px; height: 1px; opacity: 0.01; pointer-events: none; }
   #root { position: absolute; inset: 0; }
   #root.nocam .ktile:not(.virtual) { visibility: hidden; }
+  #zoneDraft { position: absolute; inset: 0; pointer-events: none; }
+  #zoneDraft div { position: absolute; box-sizing: border-box; border: 4px dashed #ff6b6b; background: #ff6b6b33; }
+  #zoneDraft .allow { border-color: #4cd97b; background: #4cd97b2e; }
 </style>
 </head>
 <body>
 <video id="v" muted playsinline></video>
 <div id="root" class="nocam"></div>
+<div id="zoneDraft"></div>
 <script type="module" src="/preview.js"></script>
 </body>
 </html>

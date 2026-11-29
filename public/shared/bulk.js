@@ -44,7 +44,7 @@ export function toGrid(slots, cols, gap, canvas = { w: 1920, h: 1080 }) {
   return slots.map(s => (placed.has(s.id) ? { ...s, place: placed.get(s.id) } : s));
 }
 
-export const AUTO_KINDS = ['grid', 'row', 'column', 'main-right', 'main-bottom', 'bottom', 'top', 'left', 'right', 'sides'];
+export const AUTO_KINDS = ['grid', 'row', 'column', 'main-right', 'main-bottom', 'bottom', 'top', 'left', 'right', 'sides', 'center'];
 
 // Rata tepi: tile berukuran "strip" (bukan memenuhi kanvas) yang menempel ke tepi, jarak antar tile = jarak ke tepi = g.
 // Lebar tiap tile mengikuti rasio crop-nya sendiri; bila tidak muat, semua tile mengecil bersama.
@@ -79,6 +79,7 @@ function fit(s, cell) {
 }
 
 // Sel untuk n tile menurut jenis susunan; g = jarak/margin.
+const CENTER_W = 0.47, CENTER_H = 0.6;
 function autoCells(kind, n, g, c) {
   const W = c.w - 2 * g, H = c.h - 2 * g;
   const split = (x, y, w, h, cols, rows) => {
@@ -94,6 +95,15 @@ function autoCells(kind, n, g, c) {
   if (kind === 'main-bottom' && n > 1) {
     const mh = (H - g) * 0.7;
     return [{ x: g, y: g, w: W, h: mh }, ...split(g, g + mh + g, W, H - mh - g, n - 1, 1)];
+  }
+  if (kind === 'center') { // kumpul di tengah: sel 16:9 dirapatkan (jarak = g) di kotak tengah (~47% x 60% kanvas), bukan memenuhi kanvas
+    const cols = n === 1 ? 1 : n <= 4 ? 2 : n <= 9 ? 3 : 4, rows = Math.ceil(n / cols);
+    const w = Math.min((c.w * CENTER_W - g * (cols - 1)) / cols, ((c.h * CENTER_H - g * (rows - 1)) / rows) * 16 / 9), h = w * 9 / 16;
+    const y0 = (c.h - (rows * h + (rows - 1) * g)) / 2;
+    return Array.from({ length: n }, (_, i) => {
+      const row = Math.floor(i / cols), inRow = row < rows - 1 ? cols : n - cols * (rows - 1);
+      return { x: (c.w - (inRow * w + (inRow - 1) * g)) / 2 + (i % cols) * (w + g), y: y0 + row * (h + g), w, h };
+    });
   }
   const cols = n === 1 ? 1 : n <= 4 ? 2 : n <= 9 ? 3 : 4; // grid rata (juga untuk 1 tile)
   const rows = Math.ceil(n / cols);

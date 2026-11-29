@@ -40,10 +40,12 @@ test('newSlotFrom menyalin ukuran crop dan tile, posisi mengikuti grid', () => {
 test('layout kosong valid dengan settings default', () => {
   assert.deepEqual(validateLayout({ slots: [] }), {
     slots: [],
-    settings: { animate: true, greenMin: 0.02, detectEnabled: true, bitrate: 8, fps: 30, transitionMs: 400, frameW: 0, frameH: 0 },
+    settings: { animate: true, greenMin: 0.02, detectEnabled: true, bitrate: 8, fps: 30, transitionMs: 400, frameW: 0, frameH: 0, callArea: null, selfTile: '', partyAuto: false },
     style: defaultStyle(),
     template: 'sticker-night',
     guides: { x: [], y: [] },
+    zones: { on: false, rects: [], set: 'sc1' },
+    zoneSets: [{ id: 'sc1', name: 'Scene 1', rects: [] }],
     presets: [],
     temp: [],
     library: [],
@@ -160,7 +162,7 @@ test('menormalkan nama, boolean, dan greenMin', () => {
   assert.equal(l.slots[0].name.length, 40);
   assert.equal(l.slots[0].cropLocked, true);
   assert.equal(l.slots[0].enabled, true);
-  assert.deepEqual(l.settings, { animate: false, greenMin: 1, detectEnabled: true, bitrate: 8, fps: 30, transitionMs: 400, frameW: 0, frameH: 0 });
+  assert.deepEqual(l.settings, { animate: false, greenMin: 1, detectEnabled: true, bitrate: 8, fps: 30, transitionMs: 400, frameW: 0, frameH: 0, callArea: null, selfTile: '', partyAuto: false });
   assert.equal(validateLayout({ slots: [], settings: { greenMin: 'abc' } }).settings.greenMin, 0.02);
   assert.equal(validateLayout({ slots: [], settings: { greenMin: 0 } }).settings.greenMin, 0.005);
   assert.equal(validateLayout({ slots: [], settings: { greenMin: 0.03 } }).settings.greenMin, 0.03);
@@ -282,17 +284,6 @@ test('settings: bitrate 2-20 Mbps (bawaan 8) dan fps dari pilihan (bawaan 30)', 
   assert.deepEqual([st({ bitrate: 99, fps: 50 }).bitrate, st({ bitrate: 99, fps: 50 }).fps], [20, 30]);
   assert.equal(st({ bitrate: 0 }).bitrate, 2);
   assert.equal(st({ bitrate: 'x' }).bitrate, 8);
-});
-
-test('safe zone game: semua area di dalam kanvas 1920x1080 dan berlabel', async () => {
-  const { SAFE_ZONES } = await import('../public/shared/safezones.js');
-  for (const g of Object.values(SAFE_ZONES)) {
-    assert.ok(g.name && g.zones.length);
-    for (const z of g.zones) {
-      assert.ok(z.label, 'label');
-      assert.ok(z.x >= 0 && z.y >= 0 && z.w > 0 && z.h > 0 && z.x + z.w <= 1920 && z.y + z.h <= 1080, z.label);
-    }
-  }
 });
 
 test('library: daftar virtual frame tersimpan (hanya frame virtual, id unik, maks 50)', () => {

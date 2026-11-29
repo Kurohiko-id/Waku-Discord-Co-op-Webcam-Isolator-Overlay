@@ -164,7 +164,7 @@ async function onStartError(code, onReady) {
 }
 
 // Ganti port dari tab Atur: server dihidupkan ulang di port baru, halaman kontrol pindah origin.
-// localStorage terikat origin, jadi pengaturan per-browser (bahasa, safe zone) dibawa pindah.
+// localStorage terikat origin, jadi pengaturan per-browser (bahasa) dibawa pindah.
 async function switchPort(p) {
   const keep = (await win?.webContents.executeJavaScript('JSON.stringify(Object.entries(localStorage))').catch(() => null)) ?? '[]';
   PORT = p;

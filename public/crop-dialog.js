@@ -2,6 +2,7 @@
 // layout baru berubah lewat onSave setelah tombol Simpan. Frame virtual diatur di popup lain dan hanya ikut dibawa.
 import { defaultProbe } from '/shared/layout.js';
 import { clampRect, resizeCorner } from '/shared/geometry.js';
+import { partySlots, partyChips, discordTiles, callArea, selfSkip } from '/shared/discord-grid.js';
 import { attachDrag } from '/shared/drag.js';
 import { original } from '/shared/i18n.js';
 import { place, showGuides, showMatch, addCorners } from '/editor-dom.js';
@@ -12,7 +13,8 @@ const MAX_SLOTS = 16;
 // video: elemen capture. frame(): ukuran frame capture. slots()/greenMin()/selected(): keadaan layout sekarang.
 // makeNewSlot(slots, src): slot baru yang sudah dijepit. discord(): status Discord (null = tidak dipakai).
 // onSave({ slots, greenMin, selectedId }): draft yang disimpan; pemanggil yang menggabungkannya ke layout.
-export function createCropDialog({ video, frame, slots, greenMin, selected, makeNewSlot, discord, onSave }) {
+// callArea(): Kalibrasi tersimpan (null = default). onSave juga menerima call (undefined = tidak diubah).
+export function createCropDialog({ video, frame, slots, greenMin, selected, makeNewSlot, discord, callArea: savedCall, selfTile, onSave }) {
   const dlg = $('cropDialog');
   let draft = null; // { slots, slot (yang sedang diedit), greenMin }
   let els = null; // { crop, probe, refs }
@@ -27,7 +29,8 @@ export function createCropDialog({ video, frame, slots, greenMin, selected, make
   // id = slot yang dibuka; tanpa id: slot terpilih, atau slot pertama, atau slot baru bila belum ada.
   function open(id, add = false) {
     const list = structuredClone(slots());
-    draft = { slots: list, slot: null, greenMin: greenMin() };
+    draft = { slots: list, slot: null, greenMin: greenMin(), call: savedCall() };
+    calibrating = false;
     pending.clear();
     const cams = list.filter(s => !s.image); // frame virtual diatur di popup gambar, bukan di sini
     let cur = add && list.length < MAX_SLOTS ? null : cams.find(s => s.id === id) ?? cams.find(s => s.id === selected()) ?? cams[0];
@@ -42,6 +45,7 @@ export function createCropDialog({ video, frame, slots, greenMin, selected, make
   }
 
   function switchSlot(id) {
+    calibrating = false;
     const s = (draft.slot = draft.slots.find(x => x.id === id));
     $('dName').value = s.name;
     $('dEnabled').checked = s.enabled;
@@ -52,6 +56,60 @@ export function createCropDialog({ video, frame, slots, greenMin, selected, make
     renderSlots();
     buildStage();
   }
+
+  // Party Voice N orang di popup: berlaku ke draft, baru tersimpan setelah Simpan
+  const markParty = partyChips($('dlgParty'), n => {
+    for (const s of draft.slots) pending.delete(s.id);
+    draft.slots = partySlots(draft.slots, n, partyFrame(), makeNewSlot, undefined, undefined, undefined, selfTile()).slots;
+    draft.party = n; // posisi OBS ikut ditata saat Simpan (Simpan memakai posisi frame yang ada)
+    const cal = calibrating; // sedang kalibrasi: tetap di mode kalibrasi, garis putus-putus ikut jumlah orang baru
+    switchSlot(draft.slots.find(s => !s.image).id);
+    if (cal) setCal(true);
+  });
+
+  // ---- Kalibrasi: kotak biru = area panggilan Discord, garis putus-putus = tile hasil rumus untuk jumlah frame sekarang ----
+  let calibrating = false;
+  const partyFrame = () => ({ ...frame(), call: draft.call });
+  function buildCal() {
+    const stage = $('dlgStage');
+    stage.querySelectorAll('.box, .probe, .refbox, .guide, .matchbox, .calbox, .caltile').forEach(e => e.remove());
+    els = null;
+    // luar area panggilan digelapkan; kiri = sidebar Discord (lebarnya diatur lewat sisi kiri kotak biru)
+    const shades = ['Sidebar', '', '', ''].map(t => {
+      const d = document.createElement('div');
+      d.className = 'calshade caltile';
+      if (t) d.innerHTML = '<span>' + t + '</span>';
+      return stage.appendChild(d);
+    });
+    const box = document.createElement('div');
+    box.className = 'calbox';
+    box.title = 'Geser kotak, tarik sisi atau sudutnya sampai garis putus-putus pas dengan kotak video di Discord. Sisi kiri = batas sidebar.';
+    stage.append(box);
+    const n = Math.max(2, draft.slots.filter(s => !s.image).length + selfSkip(selfTile())); // semua tile Discord, termasuk kamu
+    const tiles = Array.from({ length: n }, () => stage.appendChild(Object.assign(document.createElement('div'), { className: 'caltile' })));
+    const show = () => {
+      const k = cropScale(), pf = partyFrame();
+      const a = callArea(pf), f = frame();
+      place(box, a, k);
+      [{ x: 0, y: 0, w: a.x, h: f.h }, { x: a.x + a.w, y: 0, w: f.w - a.x - a.w, h: f.h },
+        { x: a.x, y: 0, w: a.w, h: a.y }, { x: a.x, y: a.y + a.h, w: a.w, h: f.h - a.y - a.h }].forEach((r, i) => place(shades[i], r, k));
+      discordTiles(n, pf, 1).forEach((t, i) => place(tiles[i], t, k));
+    };
+    const set = r => { const f = frame(); draft.call = { ...clampRect(r, f), fw: f.w, fh: f.h }; show(); };
+    attachDrag(box, addCorners(box, ['nw', 'ne', 'sw', 'se', 'n', 's', 'e', 'w']), { get: () => callArea(partyFrame()), scale: cropScale, canResize: () => true, move: set, resize: set, end: () => {}, minW: 32, minH: 32 });
+    els = { calShow: show };
+    show();
+  }
+  function setCal(on) {
+    if (!draft) return;
+    calibrating = on;
+    $('dlgCal').textContent = on ? 'Selesai' : 'Kalibrasi';
+    $('dlgCal').setAttribute('aria-pressed', String(on));
+    $('dlgCalReset').hidden = !on;
+    if (on) buildCal(); else { $('dlgStage').querySelectorAll('.calbox, .caltile').forEach(e => e.remove()); buildStage(); }
+  }
+  $('dlgCal').onclick = () => setCal(!calibrating);
+  $('dlgCalReset').onclick = () => { draft.call = null; buildCal(); };
 
   function renderSlots() {
     const chips = draft.slots.filter(s => !s.image).map(s => {
@@ -66,10 +124,12 @@ export function createCropDialog({ video, frame, slots, greenMin, selected, make
     const add = document.createElement('button');
     add.type = 'button';
     add.textContent = '+ Tambah frame';
+    add.className = 'ghost';
     add.title = 'Frame baru dengan ukuran sama seperti frame yang sedang dibuka';
     add.disabled = draft.slots.length >= MAX_SLOTS;
     add.onclick = () => { const s = makeNewSlot(draft.slots, draft.slot); draft.slots.push(s); switchSlot(s.id); };
-    $('dlgSlots').replaceChildren(add, ...chips); // tombol tambah paling kiri: tidak bergeser saat frame bertambah
+    $('dlgSlots').replaceChildren(...chips, add); // tambah di ujung, garis putus-putus: tidak bersaing dengan tab frame
+    markParty(draft.slots.filter(s => !s.image).length + selfSkip(selfTile())); // tombol tambah paling kiri: tidak bergeser saat frame bertambah
   }
 
   function resetDelete() { $('dlgDelete').classList.remove('armed'); $('dlgDelete').textContent = 'Hapus frame ini'; }
@@ -83,6 +143,7 @@ export function createCropDialog({ video, frame, slots, greenMin, selected, make
 
   function position() {
     if (!draft || !els) return;
+    if (els.calShow) return els.calShow();
     const k = cropScale();
     place(els.crop, draft.slot.crop, k);
     if (els.probe) place(els.probe, draft.slot.probe, k);
@@ -91,7 +152,10 @@ export function createCropDialog({ video, frame, slots, greenMin, selected, make
 
   function buildStage() {
     const stage = $('dlgStage'), s = draft.slot;
-    stage.querySelectorAll('.box, .probe, .refbox, .guide, .matchbox').forEach(e => e.remove());
+    $('dlgCal').textContent = 'Kalibrasi';
+    $('dlgCal').setAttribute('aria-pressed', 'false');
+    $('dlgCalReset').hidden = true;
+    stage.querySelectorAll('.box, .probe, .refbox, .guide, .matchbox, .calbox, .caltile').forEach(e => e.remove());
     const refs = [];
     const others = draft.slots.filter(o => o !== s && o.enabled && !o.image);
     for (const o of others) { // crop slot lain sebagai acuan ukuran (garis putus-putus)
@@ -99,6 +163,8 @@ export function createCropDialog({ video, frame, slots, greenMin, selected, make
       el.className = 'refbox';
       el.innerHTML = '<span></span>';
       el.firstChild.textContent = o.name || o.id;
+      el.title = 'Klik untuk mengedit frame ini';
+      el.onclick = () => switchSlot(o.id); // pindah frame langsung dari gambar, tanpa lewat tab di atas
       stage.append(el);
       refs.push({ el, rect: o.crop });
     }
@@ -249,13 +315,14 @@ export function createCropDialog({ video, frame, slots, greenMin, selected, make
   };
   $('dlgSave').onclick = () => {
     for (const s of draft.slots) if (pending.has(s.id)) s.detect = false; // Official tanpa akun: Nonaktif
-    const saved = { slots: draft.slots, greenMin: draft.greenMin, selectedId: draft.slot.id };
+    const saved = { slots: draft.slots, greenMin: draft.greenMin, selectedId: draft.slot.id, party: draft.party, call: draft.call };
     dlg.close();
     onSave(saved);
   };
 
   return {
     open,
+    calibrate: () => setCal(true), // dipanggil setelah open()
     isOpen: () => !!draft,
     draw, // gambar frame capture terbaru (dipanggil loop video saat popup terbuka)
     // slot yang sedang diatur + ambang hijau popup, untuk bacaan langsung deteksi; null bila popup tertutup

@@ -32,6 +32,7 @@ test('alur lengkap: izin, token, channel, anggota, dan kejadian bicara', async (
       const reply = data => sock.write(encode(1, { cmd: m.cmd, nonce: m.nonce, data }));
       if (m.cmd === 'AUTHORIZE') reply({ code: 'kode123' });
       else if (m.cmd === 'GET_SELECTED_VOICE_CHANNEL') reply({ id: '111111', name: 'Co-op', voice_states: [{ nick: 'Kuro', user: { id: '222222', username: 'kuro' } }] });
+      else if (m.cmd === 'AUTHENTICATE') reply({ user: { id: '222222' } });
       else reply({});
     }));
   });
@@ -48,7 +49,7 @@ test('alur lengkap: izin, token, channel, anggota, dan kejadian bicara', async (
     await until(() => states.at(-1)?.channel);
     assert.equal(tokenBody.code, 'kode123');
     assert.equal(tokenBody.redirect_uri, 'http://localhost');
-    assert.deepEqual(states.at(-1), { status: 'ready', channel: { id: '111111', name: 'Co-op' }, members: [{ id: '222222', name: 'Kuro' }], error: undefined });
+    assert.deepEqual(states.at(-1), { status: 'ready', channel: { id: '111111', name: 'Co-op' }, members: [{ id: '222222', name: 'Kuro' }], error: undefined, selfId: '222222' });
     assert.ok(cmds.includes('SUBSCRIBE:SPEAKING_START') && cmds.includes('SUBSCRIBE:SPEAKING_STOP'));
     assert.equal(JSON.parse(fs.readFileSync(tokenFile, 'utf8')).access_token, 'a'); // lain kali tanpa popup izin
 

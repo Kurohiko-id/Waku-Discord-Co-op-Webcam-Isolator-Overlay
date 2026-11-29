@@ -8,6 +8,9 @@ import { matchSlots, sameView } from '/shared/transition.js';
 const v = document.getElementById('v');
 const root = document.getElementById('root');
 let layout = { slots: [], settings: { animate: true } };
+// ?scene=<id>: halaman ini selalu menampilkan scene itu. Tanpa ?scene (atau scene sudah dihapus): scene yang sedang dibuka di Waku.
+const scene = new URLSearchParams(location.search).get('scene');
+const sceneSlots = l => (scene && scene !== l.zones?.set && l.zoneSets?.find(z => z.id === scene)?.slots) || l.slots;
 const tiles = new Map(); // slotId -> { el, canvas, ctx, crop (crop yang sedang tampil), move (animasi crop) }
 const ghosts = new Set(); // tile lama yang sedang keluar atau memudar saat pindah preset: { el, canvas, ctx, slot }
 const speaking = new Set();
@@ -23,7 +26,7 @@ let drawn = 0, prevDecoded = 0, prevDropped = 0, tLoop = 0;
 function onMsg(msg) {
   if (msg.type === 'layout') {
     const old = layout.slots;
-    layout = msg.layout;
+    layout = { ...msg.layout, slots: sceneSlots(msg.layout) };
     const ms = msg.transition ? layout.settings.transitionMs : 0;
     const plan = ms ? rekey(old, ms) : null;
     build();
@@ -32,6 +35,7 @@ function onMsg(msg) {
     // capture Discord yang diam bisa hanya ~1 fps: selama transisi gambar tiap frame layar, jangan tunggu frame video
     if (plan) { cancelAnimationFrame(tLoop); const end = performance.now() + ms + 50; const loop = () => { drawAll(); if (performance.now() < end) tLoop = requestAnimationFrame(loop); }; tLoop = requestAnimationFrame(loop); }
   }
+  else if (msg.type === 'zone_draft') drawZoneDraft(msg.rects);
   else if (msg.type === 'speaking') {
     if (typeof msg.t === 'number') latStat.add(Date.now() - msg.t);
     if (msg.speaking) speaking.add(msg.slotId); else speaking.delete(msg.slotId);
@@ -42,6 +46,16 @@ function onMsg(msg) {
       setTimeout(() => ws.send({ type: 'ready' }), 2000); // minta offer baru, jangan macet transparan
     });
   }
+}
+
+// Popup Zona di kontrol sedang terbuka: tampilkan kotak zona sebagai acuan di atas game (rects null = hapus).
+function drawZoneDraft(rects) {
+  document.getElementById('zoneDraft').replaceChildren(...(Array.isArray(rects) ? rects : []).map(r => {
+    const d = document.createElement('div');
+    if (r.allow) d.className = 'allow';
+    Object.assign(d.style, { left: r.x + 'px', top: r.y + 'px', width: r.w + 'px', height: r.h + 'px' });
+    return d;
+  }));
 }
 
 // Update tile di tempat: saat drag di kontrol, layout datang ~20x/detik. Membuat ulang semua canvas

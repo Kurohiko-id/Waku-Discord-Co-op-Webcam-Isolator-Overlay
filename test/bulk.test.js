@@ -201,3 +201,18 @@ test('autoLayout rata kiri/kanan: semua tile satu kolom menempel ke tepi itu, di
   const size = kind => autoLayout(make(3), kind, 32, CANVAS).map(s => Math.round(s.place.h * 100));
   assert.deepEqual(size('left'), size('bottom')); // ukuran strip sama dengan rata bawah
 });
+
+test('autoLayout center: grid kecil di tengah kanvas, tidak memenuhi kanvas', () => {
+  const slots = Array.from({ length: 9 }, (_, i) => ({ ...newSlot('c' + i, i), crop: { x: 0, y: 0, w: 160, h: 90 } }));
+  const ps = autoLayout(slots, 'center', 20).map(s => s.place);
+  const l = Math.min(...ps.map(p => p.x)), r = Math.max(...ps.map(p => p.x + p.w)), t = Math.min(...ps.map(p => p.y)), b = Math.max(...ps.map(p => p.y + p.h));
+  assert.ok(r - l <= 1920 * 0.47 && b - t <= 1080 * 0.6, 'muat di kotak tengah');
+  assert.ok(Math.abs((l + r) / 2 - 960) < 1 && Math.abs((t + b) / 2 - 540) < 1, 'di tengah');
+});
+
+test('autoLayout center: jarak antar baris dan kolom = jarak yang dipilih (rapat)', () => {
+  const slots = Array.from({ length: 5 }, (_, i) => ({ ...newSlot('c' + i, i), crop: { x: 0, y: 0, w: 160, h: 90 } }));
+  const ps = autoLayout(slots, 'center', 20).map(s => s.place);
+  assert.ok(Math.abs(ps[3].y - (ps[0].y + ps[0].h) - 20) < 1, 'jarak baris');
+  assert.ok(Math.abs(ps[1].x - (ps[0].x + ps[0].w) - 20) < 1, 'jarak kolom');
+});

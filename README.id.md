@@ -119,7 +119,7 @@ Semua data ini **sepenuhnya anonim**. Aku tidak tahu siapa yang menginstal Waku,
 - Versi Waku, versi Windows, dan bahasa sistem.
 - Negara, diperkirakan dari koneksi. Alamat IP tidak disimpan.
 - Nama fitur yang aktif, misalnya mode bicara Official/Manual, frame gambar, jumlah frame, efek, dan Stream Deck. Tiap fitur dihitung paling banyak sekali sehari, jadi tidak ada catatan per klik.
-- Pesan error kalau Waku mengalami masalah. Nama folder pengguna di dalamnya disamarkan.
+- Pesan error kalau Waku mengalami masalah. Semua nama folder dibuang, yang tersisa hanya nama file dan nomor baris.
 
 **Yang tidak pernah dikirim:** akun dan token Discord, nama teman, nama frame, isi layout dan preset, gambar unggahan, tangkapan layar, dan video.
 

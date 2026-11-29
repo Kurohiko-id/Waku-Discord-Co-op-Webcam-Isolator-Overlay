@@ -163,6 +163,14 @@ export function createVirtualDialog({ slots, ref, discord, onSave, library, onPi
   $('vView').addEventListener('dragover', e => { e.preventDefault(); $('vView').classList.add('over'); });
   $('vView').addEventListener('dragleave', () => $('vView').classList.remove('over'));
   $('vView').addEventListener('drop', e => { e.preventDefault(); $('vView').classList.remove('over'); useFile(e.dataTransfer.files[0]); });
+  // Ctrl+V gambar (mis. "Salin gambar" dari Google). Teks biasa tetap tertempel di kolom Nama.
+  $('vDialog').addEventListener('paste', e => {
+    const f = [...(e.clipboardData?.files ?? [])].find(x => x.type.startsWith('image/'));
+    if (!f) return;
+    e.preventDefault();
+    if ($('vDialog').classList.contains('lib')) showLib(false);
+    useFile(f);
+  });
   $('vBg').oninput = () => placeSoon();
   $('vBgNone').onchange = () => { $('vBg').disabled = $('vBgNone').checked; render(); };
   $('vZoom').oninput = e => zoomTo(Number(e.target.value));

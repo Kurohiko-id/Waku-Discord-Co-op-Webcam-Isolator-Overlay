@@ -2,7 +2,7 @@
 //   const stats = require('./kuro-stats.cjs')({ app: 'waku', version: app.getVersion(), dir: app.getPath('userData') });
 //   stats.start();                         // install / update / ping harian otomatis
 //   stats.track('preset_apply', { n: 4 });  // event bebas (jangan isi data pribadi)
-//   stats.error(err);                      // laporan error, path user disamarkan
+//   stats.error(err);                      // laporan error, semua folder dibuang (sisa nama file + baris)
 //   stats.setEnabled(false);               // matikan saat runtime (opsional)
 const fs = require('fs'), path = require('path'), os = require('os'), crypto = require('crypto');
 
@@ -16,14 +16,13 @@ function osName() {
   return process.platform + ' ' + r.split('-')[0];
 }
 
-// Path bisa memuat nama asli (folder user, folder pasang pilihan sendiri): sisakan nama filenya saja.
-const PATH = /(?:file:\/\/\/)?[A-Za-z]:[\\/][^\n'"()<>]*?(?=[\n'"()<>]|$|:\d)/g;
-const dec = t => { try { return decodeURIComponent(t); } catch { return t; } };
-function scrub(s, user) {
-  let out = String(s || '').replace(PATH, m => path.win32.basename(dec(m)));
-  if (user) out = out.replace(new RegExp(user.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'), '<user>');
-  return out;
-}
+// Buang semua folder dari pesan/stack error, sisakan nama file + baris (`main.js:202:3`). Sama dengan stripDirs di KOS Deck.
+// Menangkap C:\..., C:/..., \\server\..., file:///C:/Users/Budi%20Santoso/... (stack ESM), /home/..., folder di drive mana pun.
+// ' ( ) boleh ada di nama folder (D'Angelo, Program Files (x86)); skema dibatasi dan input dipotong supaya regex tetap cepat.
+// Path harus diawali skema (file:///), drive (C:) atau garis miring yang tidak menempel ke kata sebelumnya,
+// jadi `frame 1/2` dan `read/write` di pesan biasa tidak ikut terhapus.
+const DIRS = /(?:\b[a-z][\w+.-]{0,30}:\/{0,3}(?:[a-z]:)?|\b[a-z]:|(?<![\w.-]))(?:[\\/][^\\/\n"<>|?*:]*)*[\\/]/gi;
+const stripDirs = s => String(s == null ? '' : s).slice(0, 20000).replace(DIRS, '');
 
 module.exports = function kuroStats({ app, version, dir, endpoint = ENDPOINT, enabled = true, lang }) {
   const file = path.join(dir, 'kuro-stats.json');
@@ -42,7 +41,8 @@ module.exports = function kuroStats({ app, version, dir, endpoint = ENDPOINT, en
         .then(r => r.ok, () => false)
     : Promise.resolve(false);
   const ping = async () => { if (st.day !== today() && await send('ping')) { st.day = today(); save(); } };
-  let user = ''; try { user = os.userInfo().username; } catch {}
+  const user = os.userInfo().username;
+  const scrub = s => stripDirs(s).split(user).join('<user>');
 
   return {
     async start() {
@@ -55,9 +55,12 @@ module.exports = function kuroStats({ app, version, dir, endpoint = ENDPOINT, en
       setInterval(ping, 3600e3).unref(); // aplikasi yang nyala lewat tengah malam tetap terhitung di hari berikutnya
     },
     track: send,
-    error: e => send('error', { msg: scrub((e && e.message) || e, user).slice(0, 300), stack: scrub(e && e.stack, user).split('\n').slice(1, 4).join('\n').slice(0, 600) }),
+    error: e => {
+      const m = (e && e.message) || (typeof e === 'string' ? e : ''); // objek tanpa pesan: 'Error', bukan '[object Object]'
+      return send('error', { msg: (m ? scrub(m) : 'Error').slice(0, 300), stack: scrub(e && e.stack).split('\n').slice(1, 4).join('\n').slice(0, 600) });
+    },
     setEnabled: v => { on = !!v; },
     get uid() { return st.uid; },
   };
 };
-module.exports.scrub = scrub;
+module.exports.stripDirs = stripDirs;

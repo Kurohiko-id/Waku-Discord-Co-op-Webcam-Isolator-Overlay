@@ -119,7 +119,7 @@ All of this is **fully anonymous**. I don't know who installed Waku, and I don't
 - Waku version, Windows version, and system language.
 - Country, estimated from the connection. IP addresses are not stored.
 - Names of the features in use, such as Official/Manual speaking mode, image frames, frame count, effects, and Stream Deck. Each feature is counted at most once a day, so there is no per-click record.
-- Error messages when something goes wrong, with your user folder name masked.
+- Error messages when something goes wrong. All folder names are removed; only the file name and line number remain.
 
 **Never sent:** Discord accounts or tokens, your friends' names, frame names, layout and preset contents, uploaded images, screenshots, or video.
 

@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { randomBytes } from 'node:crypto';
 import { WebSocketServer } from 'ws';
 import { validateLayout } from './public/shared/layout.js';
+import { validateZones } from './public/shared/zones.js';
 import { defaultPresets } from './public/shared/default-presets.js';
 import { createDiscord } from './discord.js';
 import { jsonFile, encryptedFile } from './secret-store.js';
@@ -241,7 +242,9 @@ export function createServer({
     template: str(s?.template),
     detect: !!s?.detect,
   });
-  // Signaling WebRTC hanya untuk koneksi terbaru per role (satu peer connection aktif).
+  // Control: hanya satu yang aktif (koneksi terbaru). Preview: tiap halaman punya peer connection sendiri, dialamatkan lewat pid.
+  let nextPid = 0;
+  const previewById = pid => { for (const [ws, r] of clients) if (r === 'preview' && ws.pid === pid && ws.readyState === 1) return ws; };
   const latest = role => {
     let last;
     for (const [ws, r] of clients) if (r === role && ws.readyState === 1) last = ws;
@@ -343,7 +346,6 @@ export function createServer({
   wss.on('connection', (ws, req) => {
     const q = new URL(req.url, 'http://x').searchParams;
     const role = { control: 'control', deck: 'deck' }[q.get('role')] ?? 'preview';
-    const peer = role === 'control' ? 'preview' : 'control';
     ws.on('error', err => writeLog('server', 'ws_error', { role, msg: String(err?.message).slice(0, 200) }));
 
     // Plugin Stream Deck: hanya boleh mengirim perintah (dijalankan halaman kontrol) dan menerima status.
@@ -385,6 +387,7 @@ export function createServer({
       }
     }
 
+    if (role === 'preview') ws.pid = ++nextPid;
     clients.set(ws, role);
     writeLog('server', 'conn_open', { role });
     let budget = 60; // batas laju log per koneksi: isi ulang 20/detik, maksimal 60
@@ -394,16 +397,17 @@ export function createServer({
     if (role === 'control' && (badNotice || saveNotice || credNotice)) sendWs(ws, notice());
     if (role === 'preview') for (const slotId of speakingNow) sendWs(ws, { type: 'speaking', slotId, speaking: true });
     if (role === 'control') sendWs(ws, dcMsg());
+    // control baru (buka/ambil alih/server restart): minta offer untuk tiap preview yang sudah terbuka
+    if (role === 'control') for (const [o, r] of clients) if (r === 'preview' && o.readyState === 1) sendWs(ws, { type: 'ready', pid: o.pid });
 
     ws.on('close', () => {
       if (!clients.has(ws)) return; // sudah digantikan (takeover)
-      // readyState sudah CLOSED di sini, jadi latest() tidak bisa dipakai untuk diri sendiri.
-      const wasLatestPreview = role === 'preview' && [...clients].filter(([, r]) => r === 'preview').at(-1)?.[0] === ws;
       clients.delete(ws);
       writeLog('server', 'conn_close', { role });
       if (role === 'control') sendTo('deck', deckMsg()); // tombol Stream Deck tahu Waku sedang tidak bisa menjalankan perintah
+      if (role === 'control') sendTo('preview', { type: 'zone_draft', rects: null }); // popup Zona tidak akan menutup gambarnya sendiri
       if (role === 'control' && !latest('control')) clearSpeaking(); // tidak ada lagi yang akan mengirim speaking:false
-      else if (wasLatestPreview && latest('preview')) sendWs(latest('control'), { type: 'ready' }); // preview sebelumnya aktif lagi
+      if (role === 'preview') sendWs(latest('control'), { type: 'gone', pid: ws.pid }); // peer connection preview ini ditutup control
     });
     ws.on('message', raw => {
       let msg;
@@ -421,6 +425,8 @@ export function createServer({
         persist();
         if (msg.transition === true) reportFeatures(['f_preset_switch']);
         sendTo('preview', { type: 'layout', layout: forPreview(layout), transition: msg.transition === true }); // true = pindah preset, dianimasikan
+      } else if (msg.type === 'zone_draft' && role === 'control') { // popup Zona terbuka: kotak yang sedang digambar tampil di OBS
+        sendTo('preview', { type: 'zone_draft', rects: Array.isArray(msg.rects) ? validateZones({ rects: msg.rects }).rects : null });
       } else if (msg.type === 'speaking' && role === 'control') {
         if (typeof msg.slotId === 'string' && typeof msg.speaking === 'boolean') {
           if (msg.speaking) speakingNow.add(msg.slotId); else speakingNow.delete(msg.slotId);
@@ -437,13 +443,17 @@ export function createServer({
       } else if (msg.type === 'discord_creds' && role === 'control') {
         setCreds(msg);
       } else if (msg.type === 'signal') {
-        const to = latest(peer);
-        if (to) sendWs(to, { type: 'signal', data: msg.data });
-        else if (role === 'control') sendWs(ws, { type: 'no_preview' }); // control berhenti mengulang offer sampai preview kirim 'ready'
-      } else if (msg.type === 'ready' && role === 'preview' && ws === latest('preview')) {
-        sendWs(latest('control'), { type: 'ready' });
-      } else if (msg.type === 'visible' && role === 'preview' && ws === latest('preview')) {
-        sendWs(latest('control'), { type: 'visible', on: msg.on !== false }); // hanya preview yang menerima video
+        if (role === 'preview') sendWs(latest('control'), { type: 'signal', data: msg.data, pid: ws.pid });
+        else if (msg.data?.stop) sendTo('preview', { type: 'signal', data: msg.data }); // capture berhenti: semua preview
+        else {
+          const to = previewById(msg.pid);
+          if (to) sendWs(to, { type: 'signal', data: msg.data });
+          else sendWs(ws, { type: 'no_preview', pid: msg.pid }); // preview sudah tutup: control berhenti mengulang offer
+        }
+      } else if (msg.type === 'ready' && role === 'preview') {
+        sendWs(latest('control'), { type: 'ready', pid: ws.pid });
+      } else if (msg.type === 'visible' && role === 'preview') {
+        sendWs(latest('control'), { type: 'visible', on: msg.on !== false, pid: ws.pid });
       }
     });
   });

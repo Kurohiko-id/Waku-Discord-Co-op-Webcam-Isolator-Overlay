@@ -14,6 +14,9 @@ const EN = {
   'Capture jendela Discord. Kalau mati, OBS tidak menerima video. Klik untuk menghentikan atau memulai.': 'Capture of the Discord window. When off, OBS receives no video. Click to stop or start it.',
   'Status bicara langsung dari aplikasi Discord di PC ini.': 'Speaking status straight from the Discord app on this PC.',
   'Deteksi bicara untuk semua frame. Klik untuk menyalakan atau mematikan.': 'Speaking detection for all frames. Click to turn on or off.',
+  'Party Voice': 'Party Voice', 'Berlaku setelah Simpan': 'Applies after Save', 'Kalibrasi': 'Calibrate', 'Kamera saya': 'My camera', 'Awal': 'First', 'Akhir': 'Last', 'Pilih zona': 'Pick zones', 'Pilih zona tersimpan': 'Pick saved zones', 'Zona tersimpan': 'Saved zones', 'Kosongkan': 'Clear', 'Hapus kotak': 'Delete box', '+ Baru': '+ New', 'Yakin hapus?': 'Delete for sure?', 'Tarik di kanvas untuk menggambar. Selama popup ini terbuka, zona juga tampil di OBS.': 'Drag on the canvas to draw. While this popup is open, the zones also show in OBS.', 'Nyalakan atau matikan zona. Nyala: AUTO dan Party Voice menghindari zona merah dan tetap di dalam zona hijau': 'Turn zones on or off. On: AUTO and Party Voice avoid red zones and stay inside green zones', 'Blok': 'Block', 'Izinkan': 'Allow', 'Jenis zona': 'Zone type', 'Kotak berikutnya zona blok: frame tidak ditaruh di sini': 'Next box is a block zone: frames stay out of it', 'Kotak berikutnya zona izinkan: frame hanya ditaruh di dalam zona hijau': 'Next box is an allow zone: frames stay inside green zones', 'Tentukan lokasi kamera mu di Discord, apakah tile pertama atau terakhir': 'Set where your camera is in Discord: first or last tile', 'Tentukan lokasi kamera mu di Discord: tile pertama, terakhir, atau Auto (dari urutan nama di call, butuh Discord tersambung)': 'Set where your camera is in Discord: first tile, last tile, or Auto (from the name order in the call, needs Discord connected)', 'Default': 'Default', 'Tandai area panggilan Discord di capture supaya crop Party Voice pas': 'Mark the Discord call area in the capture so Party Voice crops line up', 'Kembali ke area default (Discord maximize, sidebar terbuka)': 'Back to the default area (Discord maximized, sidebar open)', 'Geser kotak, tarik sisi atau sudutnya sampai garis putus-putus pas dengan kotak video di Discord. Sisi kiri = batas sidebar.': 'Move the box and drag its sides or corners until the dashed lines match the video tiles in Discord. Left side = sidebar edge.', 'Sidebar': 'Sidebar', 'Crop frame kamera mengikuti posisi tile di panggilan Discord. Frame kamera jadi DC 1 sampai DC N (deteksi nonaktif): ditambah atau dihapus sesuai jumlah orang. Discord tidak maximize atau ukurannya beda: pakai Kalibrasi.': 'Camera frame crops follow the tile positions in the Discord call. Camera frames become DC 1 to DC N (detection off): added or removed to match the number of people. Discord not maximized or a different size: use Calibrate.',
+  'Crop frame kamera mengikuti posisi tile di panggilan Discord (Discord maximize, sidebar terbuka). Frame kamera jadi DC 1 sampai DC N (deteksi nonaktif): ditambah atau dihapus sesuai jumlah orang.': 'Camera frame crops follow the tile positions in the Discord call (Discord maximized, sidebar open). Camera frames become DC 1 to DC N (detection off), added or removed to match the number of people.',
+  'Label nama di semua frame. Klik untuk menampilkan atau menyembunyikan.': 'Name labels on all frames. Click to show or hide.', 'Label': 'Label',
   'Jeda pratinjau': 'Pause preview', 'Lanjutkan pratinjau': 'Resume preview',
   'Jeda pratinjau: hemat resource, berhenti menggambar ulang tile di kanvas': 'Pause preview: saves resources by not redrawing tiles on the canvas',
   'Jeda pratinjau: hemat resource, berhenti menggambar ulang tile di kanvas. Stream ke OBS dan deteksi bicara tetap jalan. Menggambar ulang juga berhenti sendiri saat tab ini tersembunyi.': 'Pause preview: saves resources by not redrawing tiles on the canvas. The stream to OBS and speaking detection keep running. Redrawing also stops by itself while this tab is hidden.',
@@ -23,7 +26,7 @@ const EN = {
   'Bahasa / Language': 'Language / Bahasa',
 
   // rail & drawer
-  'Tema': 'Theme', 'Massal': 'Bulk', 'Atur': 'Settings', 'Umum': 'General',
+  'Tema': 'Theme', 'Frame otomatis masuk area hijau, menjauh dari merah': 'Frames go into green areas and stay away from red', 'Pakai zona': 'Use zones', 'Zona baru': 'New zone', 'Dipakai': 'In use', 'Favorit': 'Favorites', 'Preset manual': 'Manual presets', 'Kelola': 'Manage', 'fps': 'fps', 'Scene': 'Scene', 'Daftar scene': 'Scenes', 'Scene baru': 'New scene', 'Minimal satu scene': 'At least one scene is required', 'Tako': 'Tako', 'Sociabuzz': 'Sociabuzz', 'Ko-fi': 'Ko-fi', 'Gaya deteksi bicara': 'Speaking detection style', 'Efek saat bicara, ambang hijau': 'Speaking effect, green threshold', 'Nama di pojok tiap frame': 'Name in the corner of each frame', 'Frame menyala saat orangnya ngomong': 'Frames light up while the person talks', 'Gaya frame': 'Frame style', 'Sudut, garis, efek bicara': 'Corners, border, speaking effect', 'Video, Discord, server': 'Video, Discord, server', 'Edit': 'Edit', 'Frame di kanvas': 'Frames on canvas', 'Tambah ke Favorit': 'Add to Favorites', 'Hapus dari Favorit': 'Remove from Favorites', 'Tampilan': 'Look', 'Urungkan': 'Undo', 'Ulangi': 'Redo', 'Salin': 'Copy', 'Sebelum live': 'Before live', 'Massal': 'Bulk', 'Atur': 'Settings', 'Umum': 'General',
   'Pengaturan': 'Settings', 'Tema & gaya': 'Theme & style', 'Frame terpilih': 'Selected frame', 'Template & preset': 'Templates & presets', 'Aksi massal': 'Bulk actions',
   'Lipat atau buka panel': 'Collapse or expand panel', 'Lipat / buka panel': 'Collapse / expand panel',
 
@@ -110,8 +113,6 @@ const EN = {
   'Donate: Saweria Kurohiko': 'Donate: Saweria Kurohiko', 'Top up game murah di KurohikoTopUp.com': 'Cheap game top-ups at KurohikoTopUp.com',
   'Tarik ke bawah untuk membuat guide horizontal': 'Drag down to create a horizontal guide', 'Tarik ke kanan untuk membuat guide vertikal': 'Drag right to create a vertical guide',
   'Pengaturan cepat': 'Quick settings', 'Pengaturan cepat: susunan, video, label nama, efek bicara': 'Quick settings: arrangement, video, name labels, speaking effects',
-  'Safe zone game': 'Game safe zone',
-  'Safe zone game: tampilkan area HUD (minimap, skill, chat, ronde) supaya tile tidak menutupinya': 'Game safe zone: show HUD areas (minimap, skills, chat, rounds) so tiles don’t cover them',
   'Hanya tampil di editor, tidak ikut ke OBS. Posisi perkiraan untuk HUD bawaan.': 'Shown only in the editor, not sent to OBS. Approximate positions for the default HUD.',
   'Mati': 'Off', 'Maksimal 20 guide per sumbu': 'Maximum 20 guides per axis', 'Maksimal 16 frame': 'Maximum 16 frames',
   'Skor & ronde': 'Score & round', 'Pengumuman': 'Announcements', 'Info skill': 'Skill info', 'Daftar senjata': 'Weapon list', 'Kredit': 'Credits',
@@ -121,9 +122,8 @@ const EN = {
   'Capture dibatalkan': 'Capture canceled', 'Ukuran jendela Discord berubah. Kembalikan ukurannya, atau atur ulang crop.': 'The Discord window size changed. Restore its size, or set the crops again.', 'Capture berhenti, klik Capture lagi': 'Capture stopped, click Capture again', 'Capture aktif': 'Capture active', 'Capture dihentikan': 'Capture stopped',
 
   // bantuan
-  'Persiapan sebelum live': 'Before going live', 'Di Discord': 'In Discord', 'Matikan': 'Turn off',
-  '(Tampilkan peserta tanpa video), supaya grid hanya berisi tile kamera.': 'so the grid only contains camera tiles.',
-  'Bagusnya klik kanan kamera kamu sendiri, lalu hilangkan centang': 'Ideally, right-click your own camera and uncheck',
+  'Persiapan sebelum live': 'Before going live', 'Di Discord': 'In Discord', 'Matikan': 'Turn off', 'Nyalakan': 'Turn on',
+  '(Tampilkan peserta tanpa video) dan': 'and', '. Party Voice Otomatis menghitung tile dari semua orang di call, termasuk kamu.': '. Party Voice Auto counts a tile for everyone in the call, including you.',
   'Jangan ganti tema atau ukuran jendela Discord saat live; crop dan kotak deteksi bisa meleset.': 'Don’t change Discord’s theme or window size while live; crops and detection boxes can drift.',
   'Perhatikan Streamer Mode, karena bisa mengubah posisi overlay Discord.': 'Watch out for Streamer Mode, as it can move Discord’s overlay.',
   'Capture dan OBS': 'Capture and OBS', 'Klik': 'Click', ', lalu pilih jendela Discord (bertanda': ', then choose the Discord window (marked',
@@ -147,7 +147,7 @@ const EN = {
   'Jarak antar frame terpilih dalam piksel. Enter untuk menerapkan (arah mengikuti susunannya).': 'Gap between the selected frames in pixels. Press Enter to apply (direction follows their arrangement).',
   'Rapikan: susun jadi baris dan kolom dengan jarak di kotak Jarak': 'Tidy up: arrange into rows and columns using the Gap value',
   'Plugin Stream Deck Waku ada versi baru.': 'A new version of the Waku Stream Deck plugin is available.', 'Perbarui': 'Update',
-  'Satu baris': 'One row', 'Satu kolom': 'One column', 'Besar + kanan': 'Big + right', 'Besar + bawah': 'Big + bottom', 'Kiri-kanan': 'Left-right',
+  'Satu baris': 'One row', 'Satu kolom': 'One column', 'Besar + kanan': 'Big + right', 'Besar + bawah': 'Big + bottom', 'Kiri-kanan': 'Left-right', 'Preset Manual': 'Manual presets', '+ Zona': '+ Zone', 'Selesai': 'Done', 'Zona': 'Zones', 'Edit zona': 'Edit zones', 'Nama scene sudah dipakai': 'Scene name already taken', 'Klik dua kali untuk ganti nama, geser untuk mengubah urutan': 'Double-click to rename, drag to reorder', 'Edit frame terpilih': 'Edit selected frame', 'Klik untuk mengedit frame ini': 'Click to edit this frame', 'Hapus zona': 'Delete zone', 'Gambar zona yang tidak boleh ditutupi frame': 'Draw zones that frames must not cover', 'Simpan zona dan keluar dari mode gambar': 'Save zones and leave drawing mode', 'Nyalakan atau matikan zona. Nyala: AUTO dan Party Voice tidak menaruh frame di atas zona': 'Turn zones on or off. On: AUTO and Party Voice keep frames off the zones', 'Tarik di kanvas untuk menggambar zona. Klik Selesai kalau sudah.': 'Drag on the canvas to draw a zone. Click Done when finished.', 'Tidak cukup tempat di luar zona: sebagian frame menimpa zona': 'Not enough room outside the zones: some frames cover a zone', 'Bebas': 'Free', 'Lepas kunci susunan: frame tidak dipindah. Party Voice kembali ke aturan awal (sampai 7 rata bawah, 8-9 rata atas, 10+ kiri-kanan).': 'Unlock the layout: frames stay where they are. Party Voice goes back to the default rule (up to 7 bottom row, 8-9 top row, 10+ left-right).', 'Auto': 'Auto', 'Template otomatis: tata ulang posisi dan ukuran semua frame aktif': 'Auto layouts: rearrange the position and size of all active frames', 'Urungkan (Ctrl+Z)': 'Undo (Ctrl+Z)', 'Ulangi (Ctrl+Y)': 'Redo (Ctrl+Y)', 'Riwayat': 'History', 'Tengah': 'Center', 'Kumpul di tengah': 'Grouped in the center',
   'Hapus frame terpilih (klik dua kali). Bisa juga tombol Delete; Ctrl+Z untuk membatalkan': 'Delete selected frames (click twice). The Delete key works too; Ctrl+Z to undo',
   'Deteksi bicara': 'Speaking detection',
   'Paling akurat: pakai API resmi Discord. Status bicara diambil langsung dari aplikasi Discord di PC ini, jadi tidak terganggu warna baju atau latar. Isi Client ID dan Client Secret sekali saja:': 'Most accurate: use Discord’s official API. Speaking status comes straight from the Discord app on this PC, so clothing or background colors don’t interfere. Enter the Client ID and Client Secret once:',
@@ -185,7 +185,7 @@ const EN = {
   'Virtual frame ditampilkan lagi': 'Virtual frame shown again', 'Hapus virtual frame tersimpan': 'Delete saved virtual frames',
   'Klik lagi untuk menghapus semua': 'Click again to delete all', 'Tidak ada virtual frame tersimpan di luar kanvas.': 'No saved virtual frames outside the canvas.',
   'Tambah virtual frame': 'Add virtual frame', 'Pilih gambar': 'Choose image',
-  'atau seret file ke sini': 'or drop a file here', 'PNG, JPG, GIF bergerak, WebP · maks 8 MB': 'PNG, JPG, animated GIF, WebP · max 8 MB',
+  'atau seret file ke sini, atau tempel (Ctrl+V)': 'or drop a file here, or paste (Ctrl+V)', 'PNG, JPG, GIF bergerak, WebP · maks 8 MB': 'PNG, JPG, animated GIF, WebP · max 8 MB',
   'Ganti gambar': 'Change image', 'Seret gambar untuk menggeser, scroll untuk zoom': 'Drag the image to pan, scroll to zoom',
   'Transparan': 'Transparent', 'Warna background': 'Background color', 'Zoom gambar': 'Image zoom',
   'Seluruh gambar muat di dalam frame': 'Fit the whole image inside the frame',
@@ -198,6 +198,7 @@ const EN = {
 
   // Discord
   'Discord belum dibuka': 'Discord isn’t open', 'menyambung...': 'connecting...', 'klik Authorize di Discord': 'click Authorize in Discord',
+  'Otomatis': 'Auto', 'Manual': 'Manual', 'Mode Party Voice': 'Party Voice mode', 'Pilih jumlah orang dan posisi kamera kamu sendiri': 'Pick the number of people and your camera position yourself', 'Mulai Capture': 'Start Capture', 'Stop Capture': 'Stop Capture', 'Tanpa zona': 'No zones', 'Otomatis: jumlah frame dan posisi tile kamu mengikuti anggota voice call Discord (butuh Discord tersambung di tab Atur)': 'Auto: frame count and your tile position follow the members of the Discord voice call (needs Discord connected in the Setup tab)', 'Otomatis butuh Discord tersambung (tab Atur) dan kamu ada di voice call.': 'Auto needs Discord connected (Setup tab) and you in a voice call.', 'menunggu voice call': 'waiting for a voice call', 'atur Discord dulu di tab Atur': 'set up Discord first in the Setup tab',
   'izin ditolak': 'permission denied', 'gagal': 'failed', 'klik coba lagi': 'click to retry',
   'di panggilan': 'in a call', 'belum masuk voice': 'not in voice', 'tersambung': 'connected',
   'Discord tidak berjalan': 'Discord isn’t running', 'koneksi Discord putus': 'Discord connection lost',
@@ -298,6 +299,12 @@ const PATTERNS = [
   [/^Sudah dipakai program lain: (.*)$/s, (_, s) => 'Already used by another program: ' + s.split(', ').map(tr).join(', ')],
   [/^(.+) dipindah dari baris (\d+)$/s, '$1 moved from row $2'],
   [/^Template: (.*)$/s, 'Template: $1'],
+  [/^Maksimal (\d+) zona$/, 'At most $1 zones'],
+  [/^(\d+) orang$/, '$1 people'],
+  [/^(\d+) kotak$/, (_, n) => n + (n === '1' ? ' box' : ' boxes')],
+  [/^Party Voice: (\d+) orang$/, 'Party Voice: $1 people'],
+  [/^(\d+) di call · (\d+) frame( · kamu ke-(\d+))?$/, (_, n, f, me, i) => n + ' in call · ' + f + ' frames' + (me ? ' · you are #' + i : '')],
+  [/^Urutan tile \(alfabet\): (.*)\. Butuh "Show Non-Video Participants" menyala di Discord\.$/s, 'Tile order (alphabetical): $1. Needs "Show Non-Video Participants" on in Discord.'],
   [/^Preset: (.*)$/s, 'Preset: $1'],
   [/^Susunan: (.*)$/s, (_, t) => 'Layout: ' + tr(t)],
   [/^Sebelum template (.*)$/s, (_, t) => 'Before template ' + tr(t)],

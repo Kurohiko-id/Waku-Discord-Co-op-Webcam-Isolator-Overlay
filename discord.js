@@ -62,7 +62,7 @@ export function createDiscord({ clientId, clientSecret, tokenFile, tokenStore = 
   let sock = null, stopped = false, retryTimer = null, nonce = 0, retryNow = false;
   let chSeq = 0; // pindah channel beruntun: hanya permintaan terakhir yang boleh mengisi state
   const pending = new Map();
-  const state = { status: 'connecting', channel: null, members: [], error: undefined };
+  const state = { status: 'connecting', channel: null, members: [], error: undefined, selfId: undefined }; // selfId: akun Discord kita (Party Voice otomatis)
   const members = new Map(); // userId -> nama
   const emit = () => { state.members = [...members].map(([id, name]) => ({ id, name })); onState({ ...state }); };
   const setStatus = (status, error) => { state.status = status; state.error = error; emit(); };
@@ -132,7 +132,8 @@ export function createDiscord({ clientId, clientSecret, tokenFile, tokenStore = 
       case 'READY': {
         const mine = sock;
         authenticate()
-          .then(async () => {
+          .then(async auth => {
+            state.selfId = auth?.user?.id;
             await command('SUBSCRIBE', {}, 'VOICE_CHANNEL_SELECT');
             state.status = 'ready'; state.error = undefined;
             log('discord_ready', {});

@@ -76,22 +76,22 @@ test('speaking, signal, dan ready dirutekan', async () => {
   const p = await open(port, 'preview');
   c.send(JSON.stringify({ type: 'speaking', slotId: 'a', speaking: true }));
   assert.deepEqual(await next(p, m => m.type === 'speaking'), { type: 'speaking', slotId: 'a', speaking: true });
-  c.send(JSON.stringify({ type: 'signal', data: { sdp: 'offer' } }));
+  p.send(JSON.stringify({ type: 'ready' }));
+  const { pid } = await next(c, m => m.type === 'ready'); // preview baru: control diminta offer
+  c.send(JSON.stringify({ type: 'signal', data: { sdp: 'offer' }, pid }));
   assert.deepEqual((await next(p, m => m.type === 'signal')).data, { sdp: 'offer' });
   p.send(JSON.stringify({ type: 'signal', data: { sdp: 'answer' } }));
-  assert.deepEqual((await next(c, m => m.type === 'signal')).data, { sdp: 'answer' });
-  p.send(JSON.stringify({ type: 'ready' }));
-  await next(c, m => m.type === 'ready');
+  assert.deepEqual(await next(c, m => m.type === 'signal'), { type: 'signal', data: { sdp: 'answer' }, pid });
   p.send(JSON.stringify({ type: 'visible', on: false }));
-  assert.deepEqual(await next(c, m => m.type === 'visible'), { type: 'visible', on: false });
+  assert.deepEqual(await next(c, m => m.type === 'visible'), { type: 'visible', on: false, pid });
   c.close(); p.close(); await srv.close();
 });
 
 test('offer tanpa preview dibalas no_preview ke control', async () => {
   const { srv, port } = await setup();
   const c = await open(port, 'control');
-  c.send(JSON.stringify({ type: 'signal', data: { sdp: 'offer' } }));
-  await next(c, m => m.type === 'no_preview');
+  c.send(JSON.stringify({ type: 'signal', data: { sdp: 'offer' }, pid: 99 }));
+  assert.equal((await next(c, m => m.type === 'no_preview')).pid, 99);
   c.close(); await srv.close();
 });
 
@@ -142,24 +142,22 @@ test('gagal menulis layout.json tidak mematikan server dan layout tetap diterusk
   c.close(); p.close(); await srv.close();
 });
 
-test('signal dan ready hanya untuk preview terbaru, layout ke semua preview', async () => {
+test('tiap preview punya signaling sendiri (pid), stop ke semua preview', async () => {
   const { srv, port } = await setup();
-  const c = await open(port, 'control');
   const p1 = await open(port, 'preview');
   const p2 = await open(port, 'preview');
   await next(p1, isLayout); await next(p2, isLayout);
-  c.send(JSON.stringify({ type: 'signal', data: { sdp: 'offer' } }));
-  await next(p2, m => m.type === 'signal');
-  c.send(JSON.stringify({ type: 'layout', layout: { slots: [newSlot('a', 0)] } }));
-  await next(p1, isLayout); await next(p2, isLayout);
+  const c = await open(port, 'control'); // control dibuka belakangan: diminta offer untuk tiap preview yang sudah ada
+  const r1 = await next(c, m => m.type === 'ready'), r2 = await next(c, m => m.type === 'ready');
+  assert.notEqual(r1.pid, r2.pid);
+  c.send(JSON.stringify({ type: 'signal', data: { sdp: 'o2' }, pid: r2.pid }));
+  assert.equal((await next(p2, m => m.type === 'signal')).data.sdp, 'o2');
+  await new Promise(r => setTimeout(r, 50));
   assert.equal(p1.q.filter(m => m.type === 'signal').length, 0);
-  p1.send(JSON.stringify({ type: 'ready' }));
-  p1.send(JSON.stringify({ type: 'visible', on: false })); // preview lama yang tidak menerima video: diabaikan
-  p2.send(JSON.stringify({ type: 'ready' }));
-  await next(c, m => m.type === 'ready');
-  await new Promise(r => setTimeout(r, 100));
-  assert.equal(c.q.filter(m => m.type === 'ready').length, 0);
-  assert.equal(c.q.filter(m => m.type === 'visible').length, 0);
+  p1.send(JSON.stringify({ type: 'visible', on: false }));
+  assert.deepEqual(await next(c, m => m.type === 'visible'), { type: 'visible', on: false, pid: r1.pid });
+  c.send(JSON.stringify({ type: 'signal', data: { stop: true } }));
+  await next(p1, m => m.type === 'signal' && m.data.stop); await next(p2, m => m.type === 'signal' && m.data.stop);
   c.close(); p1.close(); p2.close(); await srv.close();
 });
 
@@ -281,14 +279,14 @@ test('control dengan takeover menggantikan control lama', async () => {
   c2.close(); p.close(); await srv.close();
 });
 
-test('preview terbaru ditutup: control diminta offer ulang ke preview sebelumnya', async () => {
+test('preview ditutup: control diberi tahu pid-nya', async () => {
   const { srv, port } = await setup();
   const c = await open(port, 'control');
   const p1 = await open(port, 'preview');
   const p2 = await open(port, 'preview');
   await next(p2, isLayout);
   p2.close();
-  await next(c, m => m.type === 'ready');
+  assert.equal((await next(c, m => m.type === 'gone')).pid, 2);
   c.close(); p1.close(); await srv.close();
 });
 

@@ -1,0 +1,107 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { discordTiles } from '../public/shared/discord-grid.js';
+
+// Angka dari screenshot Discord maximize 1920x1032 (tile utuh, tanpa inset)
+const near = (a, b, tol = 4) => Math.abs(a - b) <= tol;
+const check = (n, expect) => {
+  const t = discordTiles(n, undefined, 1);
+  assert.equal(t.length, n);
+  for (const [i, x, y, w, h] of expect) {
+    const r = t[i];
+    assert.ok(near(r.x, x) && near(r.y, y) && near(r.w, w) && near(r.h, h), `n=${n} tile ${i}: ${JSON.stringify(r)}`);
+  }
+};
+
+test('discordTiles cocok dengan susunan Discord di screenshot', () => {
+  check(5, [[0, 295, 222, 535, 301], [3, 566, 529, 535, 301]]);
+  check(6, [[5, 1378, 529, 535, 301]]);
+  check(8, [[0, 307, 78, 527, 296], [6, 573, 684, 527, 296]]);
+  check(7, [[6, 841, 684, 527, 296]]); // screenshot 7 orang sidebarnya lebih sempit (geser -7 px); di sini: tile terakhir di tengah
+  check(13, [[0, 309, 77, 393, 220], [12, 908, 760, 393, 220]]);
+});
+
+test('discordTiles: inset tetap di tengah tile', () => {
+  const [a] = discordTiles(2, undefined, 1), [b] = discordTiles(2, undefined, 0.9);
+  assert.ok(near(a.x + a.w / 2, b.x + b.w / 2, 0.01) && near(b.w, a.w * 0.9, 0.01));
+});
+
+test('partySlots: tepat n frame DC 1..n, deteksi nonaktif, virtual tetap, kelebihan dibuang', async () => {
+  const { partySlots } = await import('../public/shared/discord-grid.js');
+  const { newSlot } = await import('../public/shared/layout.js');
+  const mk = (id, name, y, extra = {}) => ({ ...newSlot(id, 0), name, discordId: 'u' + id, detect: true, crop: { x: 300, y, w: 100, h: 56 }, ...extra });
+  const make = (slots) => newSlot('n' + slots.length, slots.length);
+  const slots = [mk('a', 'Piggy', 500), { ...newSlot('v', 0), image: 'x.png' }, mk('b', 'Pai', 100), mk('c', 'Poi', 300, { enabled: false })];
+  const two = partySlots(structuredClone(slots), 2, { w: 1920, h: 1032 }, make);
+  assert.deepEqual(two.slots.map(s => s.image ? 'V' : s.name), ['DC 1', 'V', 'DC 2']);
+  assert.deepEqual(two.dropped, ['c']);
+  assert.ok(two.slots.every(s => s.image || (!s.detect && !s.discordId && s.enabled)));
+  const five = partySlots(structuredClone(slots), 5, { w: 1920, h: 1032 }, make);
+  assert.equal(five.slots.filter(s => !s.image).length, 5);
+  assert.equal(five.slots.find(s => s.name === 'DC 5').crop.y > 400, true);
+});
+
+test('partyPlace: sampai 7 rata bawah, 8-9 rata atas, 10+ kiri-kanan; virtual tidak dipindah', async () => {
+  const { partyPlace, partyKind } = await import('../public/shared/discord-grid.js');
+  const { newSlot } = await import('../public/shared/layout.js');
+  assert.deepEqual([2, 7, 8, 9, 10, 16].map(partyKind), ['bottom', 'bottom', 'top', 'top', 'sides', 'sides']);
+  const mk = n => [...Array.from({ length: n }, (_, i) => ({ ...newSlot('c' + i, i), crop: { x: 0, y: 0, w: 160, h: 90 } })), { ...newSlot('v', 0), image: 'x.png', place: { x: 5, y: 6, w: 100, h: 100 } }];
+  const cams = out => out.filter(s => !s.image);
+  const b = partyPlace(mk(5), 32);
+  assert.ok(cams(b).every(s => Math.abs(s.place.y + s.place.h - (1080 - 32)) < 1));
+  assert.deepEqual(b.find(s => s.image).place, { x: 5, y: 6, w: 100, h: 100 });
+  assert.ok(cams(partyPlace(mk(8), 32)).every(s => Math.abs(s.place.y - 32) < 1));
+  assert.ok(cams(partyPlace(mk(12), 32)).every(s => Math.abs(s.place.x - 32) < 1 || Math.abs(s.place.x + s.place.w - (1920 - 32)) < 1));
+});
+
+test('partyPlace: susunan yang diingat menang atas aturan jumlah orang', async () => {
+  const { partyPlace } = await import('../public/shared/discord-grid.js');
+  const { newSlot } = await import('../public/shared/layout.js');
+  const cams = Array.from({ length: 7 }, (_, i) => ({ ...newSlot('c' + i, i), crop: { x: 0, y: 0, w: 160, h: 90 } }));
+  assert.ok(partyPlace(cams, 32, 'top').every(s => Math.abs(s.place.y - 32) < 1), '7 orang tetap rata atas');
+  assert.ok(partyPlace(cams, 32).every(s => Math.abs(s.place.y + s.place.h - 1048) < 1), 'tanpa ingatan: rata bawah');
+});
+
+test('Kalibrasi: tile mengikuti area yang ditandai, capture ukuran lain diskalakan, data rusak dibuang', async () => {
+  const { validateCallArea } = await import('../public/shared/layout.js');
+  const call = { x: 100, y: 50, w: 800, h: 450, fw: 1280, fh: 720 };
+  const t = discordTiles(1, { w: 1280, h: 720, call }, 1);
+  assert.ok(t[0].x >= 100 && t[0].y >= 50 && t[0].x + t[0].w <= 900.5 && t[0].y + t[0].h <= 500.5);
+  assert.ok(Math.abs(t[0].w - 800) < 1); // 16:9 pas di area 16:9
+  const big = discordTiles(1, { w: 2560, h: 1440, call }, 1); // capture 2x: posisi ikut 2x
+  assert.ok(Math.abs(big[0].x - t[0].x * 2) < 1 && Math.abs(big[0].w - t[0].w * 2) < 1);
+  assert.equal(validateCallArea({ x: 0, y: 0, w: 10, h: 10, fw: 1280, fh: 720 }), null);
+  assert.equal(validateCallArea({ x: 0, y: 0, w: 100, h: 100 }), null);
+  assert.deepEqual(validateCallArea({ x: -5, y: 0, w: 200, h: 100, fw: 1280, fh: 720 }), { x: 0, y: 0, w: 200, h: 100, fw: 1280, fh: 720 });
+});
+
+test('Kamera saya: tile sendiri dilewati, n tile Discord jadi n-1 frame', async () => {
+  const { partySlots, discordTiles } = await import('../public/shared/discord-grid.js');
+  const { newSlot } = await import('../public/shared/layout.js');
+  const make = (slots) => newSlot('n' + slots.length, slots.length);
+  const f = { w: 1920, h: 1032 }, t = discordTiles(4, f);
+  const crops = self => partySlots([], 4, f, make, 32, 'bottom', [], self).slots.map(s => s.crop);
+  const near = (a, b) => Math.abs(a.x - b.x) < 1 && Math.abs(a.y - b.y) < 1;
+  const first = crops('first'), last = crops('last');
+  assert.equal(first.length, 3);
+  assert.ok(near(first[0], t[1]) && near(first[2], t[3]));
+  assert.ok(near(last[0], t[0]) && near(last[2], t[2]));
+  assert.equal(crops('').length, 4);
+  assert.equal(partySlots([], 2, f, make, 32, 'bottom', [], 'first').slots.length, 1);
+});
+
+test('partyAuto: tile kita dari urutan nama (abaikan huruf besar/kecil), dilewati partySlots', async () => {
+  const { partyAuto, partySlots, discordTiles } = await import('../public/shared/discord-grid.js');
+  const { newSlot } = await import('../public/shared/layout.js');
+  const members = [{ id: 'a', name: 'rin' }, { id: 'me', name: 'Hiro' }, { id: 'b', name: 'Bima' }, { id: 'c', name: 'Kuro' }];
+  const auto = partyAuto(members, 'me');
+  assert.deepEqual([auto.n, auto.self], [4, 1]); // Bima, Hiro, Kuro, rin
+  assert.equal(partyAuto(members, 'x').self, ''); // akun kita tidak ketemu: tidak ada tile dilewati
+  const f = { w: 1920, h: 1032 }, t = discordTiles(4, f);
+  const crops = partySlots([], 4, f, s => newSlot('n' + s.length, s.length), 32, 'bottom', [], auto.self).slots.map(s => s.crop);
+  const near = (p, q) => Math.abs(p.x - q.x) < 1 && Math.abs(p.y - q.y) < 1;
+  assert.equal(crops.length, 3);
+  assert.ok(near(crops[0], t[0]) && near(crops[1], t[2]) && near(crops[2], t[3]));
+  const owned = partySlots([], 4, f, s => newSlot('n' + s.length, s.length), 32, 'bottom', [], auto.self, auto.sorted).slots;
+  assert.deepEqual(owned.map(s => [s.discordId, s.name, s.detect]), [['b', 'Bima', true], ['c', 'Kuro', true], ['a', 'rin', true]]); // frame ke-i = akun tile ke-i, kita dilewati
+});

@@ -1,5 +1,6 @@
 import { validateStyle, validatePartialStyle, TEMPLATES, DEFAULT_TEMPLATE } from './style.js';
 import { clampRect, ratioHeight } from './geometry.js';
+import { validateZones, validateZoneSets, MAX_ZONE_SETS } from './zones.js';
 
 const MAX_SLOTS = 16;
 export const FPS_CHOICES = [15, 24, 30, 60];
@@ -182,10 +183,34 @@ export function rescaleSlots(slots, from, to) {
   return slots.map(s => (s.image ? s : { ...s, crop: sc(s.crop), baseCrop: sc(s.baseCrop ?? s.crop), probe: sc(s.probe) }));
 }
 
+export function validateCallArea(c) {
+  const fw = frameSize(c?.fw), fh = frameSize(c?.fh);
+  if (!fw || !fh || ![c.x, c.y, c.w, c.h].every(num) || c.w < 32 || c.h < 32) return null;
+  return { ...clampRect({ x: c.x, y: c.y, w: c.w, h: c.h }, { w: fw, h: fh }), fw, fh };
+}
+
 export function validateLayout(l) {
   const slots = validateSlots(l?.slots);
   if (!slots) return null;
   const g = l.settings?.greenMin;
+  let zones = validateZones(l.zones);
+  let zoneSets = validateZoneSets(l.zoneSets);
+  if (!Array.isArray(l.zoneSets) && zones.rects.length) { zoneSets = [{ id: 'z1', name: 'Zona 1', rects: zones.rects }]; zones.set = 'z1'; } // zona lama jadi zona tersimpan pertama
+  // Scene: tiap zona tersimpan juga menyimpan susunan frame-nya sendiri (slots). Scene yang sedang dibuka memakai l.slots,
+  // jadi salinannya di zoneSets dibuang. Selalu ada satu scene yang dibuka: layout tanpa scene mendapat "Scene 1" kosong.
+  if (!zoneSets.some(s => s.id === zones.set)) {
+    if (zoneSets.length < MAX_ZONE_SETS) {
+      let id = 'sc1';
+      for (let n = 2; zoneSets.some(s => s.id === id); n++) id = 'sc' + n;
+      zoneSets = [{ id, name: 'Scene 1', rects: [] }, ...zoneSets];
+      zones = { on: false, rects: [], set: id };
+    } else zones = { on: false, rects: structuredClone(zoneSets[0].rects), set: zoneSets[0].id };
+  }
+  const rawSets = new Map((Array.isArray(l.zoneSets) ? l.zoneSets : []).map(s => [s?.id, s]));
+  zoneSets = zoneSets.map(s => {
+    const own = s.id === zones.set ? null : validateSlots(rawSets.get(s.id)?.slots);
+    return own ? { ...s, slots: own } : s;
+  });
   return {
     slots,
     settings: {
@@ -197,10 +222,15 @@ export function validateLayout(l) {
       fps: FPS_CHOICES.includes(l.settings?.fps) ? l.settings.fps : 30,
       transitionMs: TRANSITION_CHOICES.includes(l.settings?.transitionMs) ? l.settings.transitionMs : 400,
       frameW: frameSize(l.settings?.frameW), frameH: frameSize(l.settings?.frameH), // ukuran capture tempat crop dibuat
+      callArea: validateCallArea(l.settings?.callArea), // Kalibrasi Party Voice: area panggilan Discord di capture
+      selfTile: ['first', 'last', 'auto'].includes(l.settings?.selfTile) ? l.settings.selfTile : '', // Kamera saya: tile yang dilewati Party Voice
+      partyAuto: l.settings?.partyAuto === true, // Party Voice otomatis dari anggota voice channel Discord
     },
     style: validateStyle(l.style),
     template: TEMPLATES[l.template] ? l.template : l.style ? '' : DEFAULT_TEMPLATE,
     guides: validateGuides(l.guides),
+    zones, // zona yang dipakai: kotak yang dihindari/diizinkan template AUTO dan Party Voice (salinan zona tersimpan `set`)
+    zoneSets,
     presets: validatePresets(l.presets),
     temp: validatePresets(l.temp, MAX_TEMP),
     library: validateLibrary(l.library),
