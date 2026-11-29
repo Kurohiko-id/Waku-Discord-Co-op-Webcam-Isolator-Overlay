@@ -88,7 +88,7 @@ $('copyUrl').onclick = async () => {
 };
 
 function onMsg(msg) {
-  if (msg.type === 'layout') { layout = msg.layout; layout.guides ??= { x: [], y: [] }; layout.presets ??= []; layout.temp ??= []; layout.library ??= []; partyMemo = openScene()?.kind ?? null; savedJson = JSON.stringify(layout); render(); reclamp(); } // titik awal riwayat
+  if (msg.type === 'layout') { layout = msg.layout; layout.guides ??= { x: [], y: [] }; layout.presets ??= []; layout.temp ??= []; layout.library ??= []; partyMemo = openScene()?.kind ?? 'free'; savedJson = JSON.stringify(layout); render(); reclamp(); } // titik awal riwayat
   else if (msg.type === 'ready') { previews.add(msg.pid); offer(msg.pid); } // preview (baru) melapor sendiri bila tersembunyi
   else if (msg.type === 'no_preview' || msg.type === 'gone') { previews.delete(msg.pid); dropPc(msg.pid); } // preview ditutup: encodernya ikut berhenti
   else if (msg.type === 'visible') setPreviewVisible(msg.pid, msg.on);
@@ -199,6 +199,7 @@ function applyKind(kind) { $('aKind').value = kind; $('aKind').dispatchEvent(new
 // Susunan yang dipakai Party Voice: terakhir dipilih (AUTO / template otomatis / Party Voice sebelumnya); 'free' = Bebas
 // (frame digeser sendiri); null = aturan jumlah orang (sampai 7 rata bawah, 8-9 rata atas, 10+ kiri-kanan).
 // Dilupakan saat preset manual diterapkan. Disimpan di scene yang dibuka (zoneSets[].kind) lewat sendLayout.
+// Scene tanpa kind tersimpan (data dari versi lama) dibuka sebagai Bebas: update tidak boleh menata ulang posisi frame.
 let partyMemo = null;
 const openScene = () => layout.zoneSets?.find(x => x.id === layout.zones?.set);
 const DOCK_KINDS = ['bottom', 'top', 'left', 'right', 'sides', 'center'];
@@ -656,7 +657,7 @@ function stepHistory(from, to) {
   if (!from.length || cropDlg.isOpen()) return;
   to.push(JSON.stringify(layout));
   layout = JSON.parse(from.pop());
-  partyMemo = openScene()?.kind ?? null;
+  partyMemo = openScene()?.kind ?? 'free';
   if (video.videoWidth) fitCrops(); // riwayat menyimpan crop di ukuran capture saat itu
   savedJson = JSON.stringify(layout); lastPush = 0;
   resetBulk();
@@ -1194,7 +1195,7 @@ function applyParty(n, self, members) {
   // ponytail: Ctrl+Z / Temp hanya mengembalikan scene yang dibuka.
   const call = { ...frame(), call: layout.settings.callArea }, gap = Number($('aGap').value);
   for (const sc of layout.zoneSets ?? []) {
-    if (sc.slots && sc.id !== layout.zones.set) sc.slots = partySlots(sc.slots, n, call, makeNewSlot, gap, sc.kind || partyKind(n - selfSkip(self)), blockRects(sc.rects), self, members).slots;
+    if (sc.slots && sc.id !== layout.zones.set) sc.slots = partySlots(sc.slots, n, call, makeNewSlot, gap, sc.kind || 'free', blockRects(sc.rects), self, members).slots;
   }
   markFrame(); // crop baru dihitung dari capture ini: capture ini jadi acuan
   commit(); render();
@@ -1679,7 +1680,7 @@ function useZoneSet(id) {
     resetBulk();
     if (s.slots) layout.slots = s.slots;
     delete s.slots;
-    partyMemo = s.kind ?? null;
+    partyMemo = s.kind ?? 'free'; // scene tanpa susunan tersimpan (data lama, scene baru): posisi frame dibiarkan
     $('aKind').value = '';
     if (!layout.slots.some(x => x.id === selected)) selected = null;
     group.clear();
