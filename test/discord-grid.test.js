@@ -123,6 +123,19 @@ test('Bebas: kolom ditumpuk ulang tanpa celah dan tetap rata tengah; frame kelua
   const back = partySlots(stray, 3, f, make, 32, 'free', [], undefined, m.slice(0, 3)).slots;
   assert.ok(back.every(s => s.place.x === 1600 && s.place.w === 300));
   assert.deepEqual(back.map(s => s.place.y), [68, 300, 532]); // kolom berlubang: jarak bawaan 32, tengah tetap y 400
+  // 14 orang di kolom tengah: dibagi ke beberapa kolom dan diperkecil, semua masuk kanvas
+  const m14 = Array.from({ length: 14 }, (_, i) => ({ id: 'p' + i, name: 'P' + String(i).padStart(2, '0') }));
+  const mid3 = three.map(s => ({ ...s, place: { ...s.place, x: 800 } }));
+  const many = partySlots(structuredClone(mid3), 14, f, make, 32, 'free', [], undefined, m14).slots;
+  const inside = r => r.x >= 0 && r.y >= 0 && r.x + r.w <= 1920.01 && r.y + r.h <= 1080.01;
+  assert.equal(many.length, 14);
+  assert.ok(many.every(s => inside(s.place)), JSON.stringify(many.map(s => s.place)));
+  assert.ok(!many.some((s, i) => many.some((o, j) => j > i && s.place.x < o.place.x + o.place.w - 0.01 && o.place.x < s.place.x + s.place.w - 0.01 && s.place.y < o.place.y + o.place.h - 0.01 && o.place.y < s.place.y + s.place.h - 0.01)));
+  const fewer = partySlots(structuredClone(many), 12, f, make, 32, 'free', [], undefined, m14.slice(0, 12)).slots; // grid tetap satu kelompok
+  assert.ok(fewer.every(s => inside(s.place)));
+  // kolom kanan yang dibagi: kolom pertama tetap menempel di tepi kanan
+  const right14 = partySlots(structuredClone(three), 14, f, make, 32, 'free', [], undefined, m14).slots;
+  assert.ok(right14.every(s => inside(s.place)) && Math.max(...right14.map(s => s.place.x + s.place.w)) >= 1899);
   const right = partySlots(structuredClone(three), 2, f, make, 32, 'right', [], undefined, [m[0], m[2]]).slots; // susunan otomatis: tetap kolom kanan
   assert.ok(right.every(s => s.place.x === right[0].place.x) && right[0].place.y !== right[1].place.y);
 });

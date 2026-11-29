@@ -113,7 +113,12 @@ function lineOf(rs) { // a = 'y': kolom (tersusun ke bawah), 'x': baris; grp = f
       if (grp.length >= Math.max(2, rs.length - 1) && grp.length > (best?.grp.length ?? 0)) best = { a, grp };
     }
   }
-  return best;
+  if (best || rs.length < 4) return best;
+  // Beberapa kolom/baris seukuran (hasil kolom yang dibagi karena tidak muat): satu kelompok; arah = sisi yang lebih banyak frame.
+  const same = rs.every(r => Math.abs(r.w - rs[0].w) < 2 && Math.abs(r.h - rs[0].h) < 2);
+  const lanes = (b, W) => { const cs = rs.map(r => mid(r, b)).sort((p, q) => p - q); return cs.filter((c, i) => !i || c - cs[i - 1] > rs[0][W] / 2).length; };
+  const nx = lanes('x', 'w'), ny = lanes('y', 'h');
+  return same && nx * ny >= rs.length && nx * ny < rs.length + Math.max(nx, ny) ? { a: ny >= nx ? 'y' : 'x', grp: rs } : null;
 }
 function freePlace(slots, gap, zones = [], added, before) {
   const old = slots.filter(s => !s.image && !added.has(s.id) && s.enabled);
@@ -133,8 +138,32 @@ function freePlace(slots, gap, zones = [], added, before) {
       .map(s => ({ id: s.id, r: grp.includes(s.place) ? s.place : { ...s.place, w: ref.w, h: ref.h, [b]: ref[b] } }));
     const total = all.reduce((t, o) => t + o.r[L], 0) + g * (all.length - 1);
     const box = unionRect(before?.length ? before : old.map(s => s.place));
-    let p = Math.max(0, Math.min(C[L] - total, box[a] + box[L] / 2 - total / 2));
-    const placed = new Map(all.map(o => { const r = { ...o.r, [a]: p }; p += o.r[L] + g; return [o.id, r]; }));
+    const clampTo = (v, len, max) => Math.max(0, Math.min(max - len, v));
+    let placed;
+    if (total <= C[L]) {
+      let p = clampTo(box[a] + box[L] / 2 - total / 2, total, C[L]);
+      placed = new Map(all.map(o => { const r = { ...o.r, [a]: p }; p += o.r[L] + g; return [o.id, r]; }));
+    } else {
+      // Tidak muat satu kolom/baris: dibagi ke beberapa kolom/baris seukuran ref, diperkecil secukupnya supaya semua masuk kanvas.
+      // Jumlah kolom dipilih yang membuat frame paling besar. Kolom di tepi kanan/kiri bertambah ke dalam, di tengah melebar ke dua sisi.
+      const W = a === 'y' ? 'w' : 'h', N = all.length;
+      let best;
+      for (let cols = 1; cols <= N; cols++) {
+        const per = Math.ceil(N / cols);
+        const k = Math.min(1, C[L] / (per * ref[L] + (per - 1) * g), C[W] / (cols * ref[W] + (cols - 1) * g));
+        if (!best || k > best.k + 1e-9) best = { cols, per, k };
+      }
+      const { cols, per, k } = best, sl = ref[L] * k, sw = ref[W] * k, gg = g * k;
+      const span = cols * sw + (cols - 1) * gg, cr = (box[b] + box[W] / 2) / C[W];
+      const cs = clampTo(cr > 0.75 ? box[b] + box[W] - span : cr < 0.25 ? box[b] : box[b] + box[W] / 2 - span / 2, span, C[W]);
+      const colLen = per * sl + (per - 1) * gg, start = clampTo(box[a] + box[L] / 2 - colLen / 2, colLen, C[L]);
+      placed = new Map(all.map((o, j) => {
+        const col = Math.floor(j / per), row = j % per, inCol = Math.min(per, N - col * per);
+        const lane = cr > 0.75 ? cols - 1 - col : col; // kolom pertama menempel di tepi
+        const off = (colLen - (inCol * sl + (inCol - 1) * gg)) / 2; // kolom terakhir yang tidak penuh: rata tengah
+        return [o.id, { [b]: cs + lane * (sw + gg), [a]: start + off + row * (sl + gg), [W]: sw, [L]: sl }];
+      }));
+    }
     return slots.map(s => (placed.has(s.id) ? { ...s, place: placed.get(s.id) } : s));
   }
   const cams = old.map(s => s.place);
