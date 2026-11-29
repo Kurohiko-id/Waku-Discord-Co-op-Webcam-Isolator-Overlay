@@ -146,12 +146,20 @@ test('fillBox: zona hijau diisi grid sebesar mungkin, sedikit = besar sampai sis
   const box = { x: 400, y: 200, w: 1000, h: 700 };
   const cams = n => Array.from({ length: n }, (_, i) => ({ ...newSlot('c' + i, i), enabled: true, place: { x: 0, y: 0, w: 160, h: 90 } }));
   const inBox = r => r.x >= box.x - 0.01 && r.y >= box.y - 0.01 && r.x + r.w <= box.x + box.w + 0.01 && r.y + r.h <= box.y + box.h + 0.01;
-  const two = fillBox(cams(2), box, 20).map(s => s.place);
+  // dua kotak sama besar: frame dibagi rata, satu ukuran, semua di dalam kotaknya
+  const b2 = [{ x: 1000, y: 100, w: 600, h: 300 }, { x: 100, y: 100, w: 600, h: 300 }];
+  const split = fillBox(cams(6), b2, 20).map(s => s.place);
+  const inB = (r, b) => r.x >= b.x - 0.01 && r.y >= b.y - 0.01 && r.x + r.w <= b.x + b.w + 0.01 && r.y + r.h <= b.y + b.h + 0.01;
+  assert.deepEqual([split.filter(r => inB(r, b2[1])).length, split.filter(r => inB(r, b2[0])).length], [3, 3]);
+  assert.ok(split.every(r => Math.abs(r.w - split[0].w) < 0.01));
+  assert.ok(inB(split[0], b2[1])); // kotak kiri diisi duluan
+  const box1 = [box];
+  const two = fillBox(cams(2), box1, 20).map(s => s.place);
   assert.ok(two.every(inBox));
   assert.ok(Math.abs(two[0].w * 2 + 20 - 1000) < 0.01 || Math.abs(two[0].h * 2 + 20 - 700) < 0.01); // menyentuh sisi kotak
   assert.ok(Math.abs(two[0].w / two[0].h - 16 / 9) < 0.001); // rasio tetap
-  const many = fillBox(cams(16), box, 20).map(s => s.place);
+  const many = fillBox(cams(16), box1, 20).map(s => s.place);
   assert.ok(many.every(inBox) && many[0].w < two[0].w);
   const virt = { ...newSlot('v', 0), image: 'x.png', place: { x: 5, y: 5, w: 50, h: 50 } };
-  assert.deepEqual(fillBox([virt, ...cams(2)], box, 20)[0].place, virt.place); // frame virtual tidak dipindah
+  assert.deepEqual(fillBox([virt, ...cams(2)], box1, 20)[0].place, virt.place); // frame virtual tidak dipindah
 });

@@ -180,28 +180,41 @@ function freePlace(slots, gap, zones = [], added, before) {
   });
 }
 
-// Zona hijau (izin): frame kamera mengisi kotak itu sebagai grid, sebesar mungkin sampai menyentuh sisi kotak (lebar atau tinggi),
-// rata tengah, baris terakhir yang tidak penuh di tengah. Jumlah kolom dipilih yang membuat frame paling besar. Rasio = frame kamera pertama.
-// Urutan = urutan daftar frame (DC 1..n / urutan tile). Frame virtual tidak dipindah.
-// ponytail: satu kotak (yang terbesar dipilih pemanggil); zona merah di dalam kotak hijau diabaikan.
-export function fillBox(slots, box, gap = 32) {
+// Zona hijau (izin): frame kamera mengisi semua kotak hijau. Satu ukuran untuk semua frame, sebesar mungkin selama semuanya muat
+// (sampai menyentuh sisi kotak, lebar atau tinggi). Frame dibagi ke kotak sebanding daya tampungnya (rata), kotak diurutkan
+// kiri-atas ke kanan-bawah, urutan frame = urutan daftar (DC 1..n / urutan tile). Di tiap kotak: grid rata tengah, baris terakhir
+// yang tidak penuh di tengah. Rasio = frame kamera pertama. Frame virtual tidak dipindah.
+// ponytail: zona merah di dalam kotak hijau diabaikan; kotak yang saling tumpuk dihitung terpisah.
+export function fillBox(slots, boxes, gap = 32) {
   const cams = slots.filter(s => !s.image && s.enabled), N = cams.length;
-  if (!N || !box) return slots;
+  boxes = (boxes ?? []).filter(b => b.w > 0 && b.h > 0).toSorted((p, q) => Math.round(p.y / 100) - Math.round(q.y / 100) || p.x - q.x);
+  if (!N || !boxes.length) return slots;
   const ar = cams[0].place.w / cams[0].place.h;
-  let best;
-  for (let cols = 1; cols <= N; cols++) {
-    const rows = Math.ceil(N / cols);
-    const w = Math.min((box.w - (cols - 1) * gap) / cols, ((box.h - (rows - 1) * gap) / rows) * ar);
-    if (w > 0 && (!best || w > best.w + 1e-9)) best = { cols, rows, w };
+  const fit = (len, size) => Math.max(0, Math.floor((len + gap) / (size + gap)));
+  const caps = w => boxes.map(b => ({ c: fit(b.w, w), r: fit(b.h, w / ar) }));
+  const room = w => caps(w).reduce((t, k) => t + k.c * k.r, 0);
+  let lo = 1, hi = Math.max(...boxes.map(b => Math.min(b.w, b.h * ar)));
+  if (room(lo) < N) return slots; // kotak terlalu kecil untuk semua frame: dibiarkan
+  for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (room(m) >= N) lo = m; else hi = m; }
+  const w = lo, h = w / ar, cap = caps(w);
+  // bagi rata: tiap frame ke kotak yang paling longgar (isi / daya tampung paling kecil)
+  const count = boxes.map(() => 0);
+  for (let i = 0; i < N; i++) {
+    let k = -1;
+    cap.forEach((c, j) => { const t = c.c * c.r; if (count[j] < t && (k < 0 || count[j] / t < count[k] / (cap[k].c * cap[k].r))) k = j; });
+    count[k]++;
   }
-  if (!best) return slots;
-  const { cols, rows, w } = best, h = w / ar;
-  const top = box.y + (box.h - (rows * h + (rows - 1) * gap)) / 2;
-  const placed = new Map(cams.map((s, i) => {
-    const row = Math.floor(i / cols), inRow = Math.min(cols, N - row * cols);
-    const left = box.x + (box.w - (inRow * w + (inRow - 1) * gap)) / 2;
-    return [s.id, { x: left + (i % cols) * (w + gap), y: top + row * (h + gap), w, h }];
-  }));
+  const placed = new Map();
+  let next = 0;
+  boxes.forEach((b, j) => {
+    const n = count[j], cols = Math.min(cap[j].c, n), rows = Math.ceil(n / cols || 0);
+    const top = b.y + (b.h - (rows * h + (rows - 1) * gap)) / 2;
+    for (let i = 0; i < n; i++) {
+      const row = Math.floor(i / cols), inRow = Math.min(cols, n - row * cols);
+      const left = b.x + (b.w - (inRow * w + (inRow - 1) * gap)) / 2;
+      placed.set(cams[next++].id, { x: left + (i % cols) * (w + gap), y: top + row * (h + gap), w, h });
+    }
+  });
   return slots.map(s => (placed.has(s.id) ? { ...s, place: placed.get(s.id) } : s));
 }
 

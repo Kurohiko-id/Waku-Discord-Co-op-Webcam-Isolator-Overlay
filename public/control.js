@@ -1690,9 +1690,10 @@ function useZoneSet(id) {
   sendLayout(s !== cur); // pindah scene dianimasikan seperti pindah preset
 }
 // zona berganti / nyala / mati: frame langsung ditata ulang dengan susunan terakhir (tanpa susunan: aturan jumlah orang)
-// zona hijau terbesar (izin) dari daftar zona; tidak ada = null
+// semua zona hijau (izin) dari daftar zona; tidak ada = null
 function allowBox(rects = []) {
-  return rects.filter(r => r.allow).reduce((a, r) => (!a || r.w * r.h > a.w * a.h ? r : a), null);
+  const a = rects.filter(r => r.allow);
+  return a.length ? a : null;
 }
 function zoneRelayout() {
   const n = layout.slots.filter(s => s.enabled).length;
