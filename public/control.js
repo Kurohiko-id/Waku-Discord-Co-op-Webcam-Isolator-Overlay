@@ -16,7 +16,7 @@ import { iceDone } from '/shared/rtc.js';
 import { createPresetIoDialogs } from '/preset-io-dialog.js';
 import { initUpdates } from '/update-dialog.js';
 import { fuzzyMatch } from '/shared/fuzzy.js';
-import { partySlots, partyChips, partyPlace, partyKind, selfSkip, partyAuto } from '/shared/discord-grid.js';
+import { partySlots, partyChips, partyPlace, partyKind, selfSkip, partyAuto, fillBox } from '/shared/discord-grid.js';
 import { avoidZones, blockRects } from '/shared/zones.js';
 import { createZoneDialog } from '/zone-dialog.js';
 import { startI18n, setLang, getLang, original, tr } from '/shared/i18n.js';
@@ -1190,12 +1190,12 @@ function applyParty(n, self, members) {
   partyMemo ||= partyKind(n - selfSkip(self));
   const { slots, dropped } = partySlots(layout.slots, n, { ...frame(), call: layout.settings.callArea }, makeNewSlot, Number($('aGap').value), partyMemo, activeZones(), self, members);
   for (const id of dropped) { setSpeaking(id, false); speaking.delete(id); debouncers.delete(id); lastRatio.delete(id); if (selected === id) selected = null; }
-  layout.slots = slots;
+  layout.slots = fillBox(slots, layout.zones?.on ? allowBox(layout.zones.rects) : null, Number($('aGap').value)); // zona hijau: frame mengisi kotaknya
   // Scene lain yang sudah punya susunan sendiri ikut ditata ulang: jumlah orang sama, susunan dan area blok/izin masing-masing.
   // ponytail: Ctrl+Z / Temp hanya mengembalikan scene yang dibuka.
   const call = { ...frame(), call: layout.settings.callArea }, gap = Number($('aGap').value);
   for (const sc of layout.zoneSets ?? []) {
-    if (sc.slots && sc.id !== layout.zones.set) sc.slots = partySlots(sc.slots, n, call, makeNewSlot, gap, sc.kind || 'free', blockRects(sc.rects), self, members).slots;
+    if (sc.slots && sc.id !== layout.zones.set) sc.slots = fillBox(partySlots(sc.slots, n, call, makeNewSlot, gap, sc.kind || 'free', blockRects(sc.rects), self, members).slots, allowBox(sc.rects), gap);
   }
   markFrame(); // crop baru dihitung dari capture ini: capture ini jadi acuan
   commit(); render();
@@ -1690,8 +1690,14 @@ function useZoneSet(id) {
   sendLayout(s !== cur); // pindah scene dianimasikan seperti pindah preset
 }
 // zona berganti / nyala / mati: frame langsung ditata ulang dengan susunan terakhir (tanpa susunan: aturan jumlah orang)
+// zona hijau terbesar (izin) dari daftar zona; tidak ada = null
+function allowBox(rects = []) {
+  return rects.filter(r => r.allow).reduce((a, r) => (!a || r.w * r.h > a.w * a.h ? r : a), null);
+}
 function zoneRelayout() {
   const n = layout.slots.filter(s => s.enabled).length;
+  const box = layout.zones?.on && allowBox(layout.zones.rects);
+  if (n && box) { pushTemp('zona'); layout.slots = fillBox(layout.slots, box, Number($('aGap').value)); commit(); render(); return; } // zona hijau: frame mengisi kotaknya
   const k = $('aKind').value || partyMemo || partyKind(n);
   if (n && k !== 'free') applyKind(k); // Bebas: frame dibiarkan
 }

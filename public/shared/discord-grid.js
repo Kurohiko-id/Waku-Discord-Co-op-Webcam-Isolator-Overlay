@@ -170,15 +170,39 @@ function freePlace(slots, gap, zones = [], added, before) {
   const taken = [...slots.filter(s => !added.has(s.id) && s.enabled).map(s => s.place), ...zones];
   return slots.map(s => {
     if (!added.has(s.id)) return s;
-    const r = cams.at(-1), p = cams.at(-2), { w, h } = r;
+    const r = cams.at(-1), { w, h } = r;
     const tries = [
-      ...(p ? [{ x: 2 * r.x - p.x, y: 2 * r.y - p.y }] : []),
       { x: r.x + w + gap, y: r.y }, { x: r.x - w - gap, y: r.y }, { x: r.x, y: r.y + h + gap }, { x: r.x, y: r.y - h - gap },
     ].map(t => ({ ...t, w, h }));
     const place = tries.find(t => t.x >= 0 && t.y >= 0 && t.x + w <= C.w && t.y + h <= C.h && !taken.some(o => hit(o, t))) ?? clampRect(tries[0], C);
     cams.push(place); taken.push(place);
     return { ...s, place };
   });
+}
+
+// Zona hijau (izin): frame kamera mengisi kotak itu sebagai grid, sebesar mungkin sampai menyentuh sisi kotak (lebar atau tinggi),
+// rata tengah, baris terakhir yang tidak penuh di tengah. Jumlah kolom dipilih yang membuat frame paling besar. Rasio = frame kamera pertama.
+// Urutan = urutan daftar frame (DC 1..n / urutan tile). Frame virtual tidak dipindah.
+// ponytail: satu kotak (yang terbesar dipilih pemanggil); zona merah di dalam kotak hijau diabaikan.
+export function fillBox(slots, box, gap = 32) {
+  const cams = slots.filter(s => !s.image && s.enabled), N = cams.length;
+  if (!N || !box) return slots;
+  const ar = cams[0].place.w / cams[0].place.h;
+  let best;
+  for (let cols = 1; cols <= N; cols++) {
+    const rows = Math.ceil(N / cols);
+    const w = Math.min((box.w - (cols - 1) * gap) / cols, ((box.h - (rows - 1) * gap) / rows) * ar);
+    if (w > 0 && (!best || w > best.w + 1e-9)) best = { cols, rows, w };
+  }
+  if (!best) return slots;
+  const { cols, rows, w } = best, h = w / ar;
+  const top = box.y + (box.h - (rows * h + (rows - 1) * gap)) / 2;
+  const placed = new Map(cams.map((s, i) => {
+    const row = Math.floor(i / cols), inRow = Math.min(cols, N - row * cols);
+    const left = box.x + (box.w - (inRow * w + (inRow - 1) * gap)) / 2;
+    return [s.id, { x: left + (i % cols) * (w + gap), y: top + row * (h + gap), w, h }];
+  }));
+  return slots.map(s => (placed.has(s.id) ? { ...s, place: placed.get(s.id) } : s));
 }
 
 // Deret tombol 2..16 untuk Party Voice. Mengembalikan mark(n): tandai jumlah frame kamera sekarang.
