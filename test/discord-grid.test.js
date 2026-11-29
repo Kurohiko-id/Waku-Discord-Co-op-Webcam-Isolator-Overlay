@@ -153,6 +153,10 @@ test('fillBox: zona hijau diisi grid sebesar mungkin, sedikit = besar sampai sis
   assert.deepEqual([split.filter(r => inB(r, b2[1])).length, split.filter(r => inB(r, b2[0])).length], [3, 3]);
   assert.ok(split.every(r => Math.abs(r.w - split[0].w) < 0.01));
   assert.ok(inB(split[0], b2[1])); // kotak kiri diisi duluan
+  // bentuk L (dua kotak tumpuk di sudut): frame tidak bertabrakan
+  const L = fillBox(cams(11), [{ x: 0, y: 0, w: 1900, h: 160 }, { x: 0, y: 0, w: 260, h: 1000 }], 20).map(s => s.place);
+  const overlap = (p, q) => p.x < q.x + q.w - 0.01 && q.x < p.x + p.w - 0.01 && p.y < q.y + q.h - 0.01 && q.y < p.y + p.h - 0.01;
+  assert.ok(!L.some((p, i) => L.some((q, j) => j > i && overlap(p, q))), JSON.stringify(L));
   const box1 = [box];
   const two = fillBox(cams(2), box1, 20).map(s => s.place);
   assert.ok(two.every(inBox));

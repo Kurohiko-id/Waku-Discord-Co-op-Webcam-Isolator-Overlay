@@ -184,10 +184,27 @@ function freePlace(slots, gap, zones = [], added, before) {
 // (sampai menyentuh sisi kotak, lebar atau tinggi). Frame dibagi ke kotak sebanding daya tampungnya (rata), kotak diurutkan
 // kiri-atas ke kanan-bawah, urutan frame = urutan daftar (DC 1..n / urutan tile). Di tiap kotak: grid rata tengah, baris terakhir
 // yang tidak penuh di tengah. Rasio = frame kamera pertama. Frame virtual tidak dipindah.
-// ponytail: zona merah di dalam kotak hijau diabaikan; kotak yang saling tumpuk dihitung terpisah.
+// Kotak yang saling tumpuk dipisah dulu: kotak terbesar utuh, kotak lain dikurangi bagian yang sudah dipakai (frame tidak bertabrakan).
+// ponytail: zona merah di dalam kotak hijau diabaikan.
+const minus = (a, b) => { // a dikurangi b: sampai 4 potongan (atas, bawah, kiri, kanan)
+  if (!hit(a, b)) return [a];
+  const y0 = Math.max(a.y, b.y), y1 = Math.min(a.y + a.h, b.y + b.h);
+  return [
+    { x: a.x, y: a.y, w: a.w, h: b.y - a.y },
+    { x: a.x, y: b.y + b.h, w: a.w, h: a.y + a.h - b.y - b.h },
+    { x: a.x, y: y0, w: b.x - a.x, h: y1 - y0 },
+    { x: b.x + b.w, y: y0, w: a.x + a.w - b.x - b.w, h: y1 - y0 },
+  ].filter(r => r.w > 1 && r.h > 1);
+};
+function disjoint(boxes) {
+  const out = [];
+  for (const b of boxes.toSorted((p, q) => q.w * q.h - p.w * p.h)) out.push(...out.reduce((ps, o) => ps.flatMap(p => minus(p, o)), [b]));
+  return out;
+}
 export function fillBox(slots, boxes, gap = 32) {
   const cams = slots.filter(s => !s.image && s.enabled), N = cams.length;
-  boxes = (boxes ?? []).filter(b => b.w > 0 && b.h > 0).toSorted((p, q) => Math.round(p.y / 100) - Math.round(q.y / 100) || p.x - q.x);
+  boxes = disjoint((boxes ?? []).filter(b => b.w > 0 && b.h > 0).map(({ x, y, w, h }) => ({ x, y, w, h })))
+    .toSorted((p, q) => Math.round(p.y / 100) - Math.round(q.y / 100) || p.x - q.x);
   if (!N || !boxes.length) return slots;
   const ar = cams[0].place.w / cams[0].place.h;
   const fit = (len, size) => Math.max(0, Math.floor((len + gap) / (size + gap)));
