@@ -61,9 +61,13 @@ export function partySlots(slots, n, frame, makeSlot, gap = 32, kind, zones, sel
   n = tiles.length;
   const row = s => Math.round(s.crop.y / 100); // urutan baca kiri-atas ke kanan-bawah, toleran selisih kecil antar baris
   const cams = slots.filter(s => !s.image).sort((a, b) => b.enabled - a.enabled || row(a) - row(b) || a.crop.x - b.crop.x);
-  const keep = cams.slice(0, n), drop = new Set(cams.slice(n).map(s => s.id));
+  // Akun yang masih di call tetap memakai frame-nya (di Bebas posisinya ikut orangnya); frame orang yang keluar yang dibuang.
+  const keep = Array(n), rest = [...cams];
+  owners?.forEach((m, i) => { const j = rest.findIndex(s => s.discordId && s.discordId === m.id); if (j >= 0 && i < n) keep[i] = rest.splice(j, 1)[0]; });
+  for (let i = 0; i < n; i++) keep[i] ??= rest.shift();
+  const drop = new Set(rest.map(s => s.id)), added = new Set();
   const out = slots.filter(s => !drop.has(s.id));
-  while (keep.length < n) { const s = makeSlot(out, keep[0]); out.push(s); keep.push(s); }
+  for (let i = 0; i < n; i++) if (!keep[i]) { const s = makeSlot(out, keep.find(Boolean)); out.push(s); keep[i] = s; added.add(s.id); }
   tiles.forEach((c, i) => {
     const s = keep[i];
     s.probe = clampRect({ ...s.probe, x: s.probe.x + c.x - s.crop.x, y: s.probe.y + c.y - s.crop.y }, frame); // kotak deteksi ikut pindah
@@ -72,19 +76,43 @@ export function partySlots(slots, n, frame, makeSlot, gap = 32, kind, zones, sel
     Object.assign(s, m ? { name: m.name, discordId: m.id, discordName: m.name, detect: true, enabled: true } : { name: 'DC ' + (i + 1), discordId: '', discordName: '', detect: false, enabled: true });
   });
   const order = keep.values(); // urutan daftar frame = DC 1..n
-  return { slots: partyPlace(out.map(s => (s.image ? s : order.next().value)), gap, kind, zones), dropped: [...drop] };
+  return { slots: partyPlace(out.map(s => (s.image ? s : order.next().value)), gap, kind, zones, added), dropped: [...drop] };
 }
 
 // Posisi di kanvas OBS untuk Party Voice, selalu rapi: sampai 7 orang satu baris rata bawah, 8-9 rata atas, 10+ kiri-kanan.
 // Hanya frame kamera; frame virtual tetap di tempatnya.
 export const partyKind = n => (n >= 10 ? 'sides' : n >= 8 ? 'top' : 'bottom');
-// kind: susunan yang sedang dipakai (diingat pemanggil); kosong = aturan jumlah orang.
-export function partyPlace(slots, gap = 32, kind, zones) {
+// kind: susunan yang sedang dipakai (diingat pemanggil); kosong = aturan jumlah orang; 'free' = Bebas (posisi frame dibiarkan).
+// added: id frame yang baru dibuat (di Bebas hanya frame ini yang diberi tempat).
+export function partyPlace(slots, gap = 32, kind, zones, added = new Set()) {
+  if (kind === 'free') return freePlace(slots, gap, zones, added);
   const cams = slots.filter(s => !s.image), k = kind || partyKind(cams.length);
   const laid = autoLayout(cams, k, gap);
   const { rects } = avoidZones(laid.map(s => s.place), k, zones, gap); // zona aktif: frame tidak ditaruh di atasnya
   const placed = new Map(laid.map((s, i) => [s.id, rects[i]]));
   return slots.map(s => (placed.has(s.id) ? { ...s, place: placed.get(s.id) } : s));
+}
+
+// Bebas: frame yang sudah ada tidak dipindah. Frame baru seukuran frame kamera terakhir, menyambung pola dua frame terakhir
+// (kolom turun, baris ke samping); kalau tempat itu terpakai atau keluar kanvas: kanan, kiri, bawah, atas frame terakhir.
+// Tidak ada frame lama sama sekali: susunan aturan jumlah orang. ponytail: tidak ada tempat kosong = ditumpuk di tebakan pertama.
+const C = { w: 1920, h: 1080 };
+const hit = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+function freePlace(slots, gap, zones = [], added) {
+  const cams = slots.filter(s => !s.image && !added.has(s.id)).map(s => s.place);
+  if (!cams.length) return partyPlace(slots, gap, '', zones);
+  const taken = [...slots.filter(s => !added.has(s.id) && s.enabled).map(s => s.place), ...zones];
+  return slots.map(s => {
+    if (!added.has(s.id)) return s;
+    const r = cams.at(-1), p = cams.at(-2), { w, h } = r;
+    const tries = [
+      ...(p ? [{ x: 2 * r.x - p.x, y: 2 * r.y - p.y }] : []),
+      { x: r.x + w + gap, y: r.y }, { x: r.x - w - gap, y: r.y }, { x: r.x, y: r.y + h + gap }, { x: r.x, y: r.y - h - gap },
+    ].map(t => ({ ...t, w, h }));
+    const place = tries.find(t => t.x >= 0 && t.y >= 0 && t.x + w <= C.w && t.y + h <= C.h && !taken.some(o => hit(o, t))) ?? clampRect(tries[0], C);
+    cams.push(place); taken.push(place);
+    return { ...s, place };
+  });
 }
 
 // Deret tombol 2..16 untuk Party Voice. Mengembalikan mark(n): tandai jumlah frame kamera sekarang.

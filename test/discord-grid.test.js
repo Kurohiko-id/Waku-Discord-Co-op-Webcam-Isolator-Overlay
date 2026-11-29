@@ -105,3 +105,20 @@ test('partyAuto: tile kita dari urutan nama (abaikan huruf besar/kecil), dilewat
   const owned = partySlots([], 4, f, s => newSlot('n' + s.length, s.length), 32, 'bottom', [], auto.self, auto.sorted).slots;
   assert.deepEqual(owned.map(s => [s.discordId, s.name, s.detect]), [['b', 'Bima', true], ['c', 'Kuro', true], ['a', 'rin', true]]); // frame ke-i = akun tile ke-i, kita dilewati
 });
+
+test('Bebas: yang keluar frame-nya saja hilang, sisanya diam; yang masuk menyambung kolom di bawah frame terakhir', async () => {
+  const { partySlots } = await import('../public/shared/discord-grid.js');
+  const { newSlot } = await import('../public/shared/layout.js');
+  const f = { w: 1920, h: 1032 }, make = s => newSlot('n' + s.length, s.length);
+  const m = [{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }, { id: 'c', name: 'C' }, { id: 'd', name: 'D' }];
+  // kolom kanan yang digeser sendiri: x 1600, y 40 / 300 / 560
+  const three = partySlots([], 3, f, make, 32, 'right', [], undefined, m.slice(0, 3)).slots
+    .map((s, i) => ({ ...s, place: { x: 1600, y: 40 + i * 260, w: 300, h: 200 } }));
+  const left = partySlots(structuredClone(three), 2, f, make, 32, 'free', [], undefined, [m[0], m[2]]).slots; // B keluar
+  assert.deepEqual(left.map(s => [s.discordId, s.place.y]), [['a', 40], ['c', 560]]);
+  const join = partySlots(structuredClone(three), 4, f, make, 32, 'free', [], undefined, m).slots; // D masuk
+  assert.deepEqual(join.map(s => s.place.y), [40, 300, 560, 820]);
+  assert.ok(join.every(s => s.place.x === 1600 && s.place.w === 300));
+  const right = partySlots(structuredClone(three), 2, f, make, 32, 'right', [], undefined, [m[0], m[2]]).slots; // susunan otomatis: tetap kolom kanan
+  assert.ok(right.every(s => s.place.x === right[0].place.x) && right[0].place.y !== right[1].place.y);
+});

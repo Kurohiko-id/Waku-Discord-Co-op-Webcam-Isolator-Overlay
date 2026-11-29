@@ -88,7 +88,7 @@ $('copyUrl').onclick = async () => {
 };
 
 function onMsg(msg) {
-  if (msg.type === 'layout') { layout = msg.layout; layout.guides ??= { x: [], y: [] }; layout.presets ??= []; layout.temp ??= []; layout.library ??= []; savedJson = JSON.stringify(layout); render(); reclamp(); } // titik awal riwayat
+  if (msg.type === 'layout') { layout = msg.layout; layout.guides ??= { x: [], y: [] }; layout.presets ??= []; layout.temp ??= []; layout.library ??= []; partyMemo = openScene()?.kind ?? null; savedJson = JSON.stringify(layout); render(); reclamp(); } // titik awal riwayat
   else if (msg.type === 'ready') { previews.add(msg.pid); offer(msg.pid); } // preview (baru) melapor sendiri bila tersembunyi
   else if (msg.type === 'no_preview' || msg.type === 'gone') { previews.delete(msg.pid); dropPc(msg.pid); } // preview ditutup: encodernya ikut berhenti
   else if (msg.type === 'visible') setPreviewVisible(msg.pid, msg.on);
@@ -196,9 +196,11 @@ function resetBulk() {
 // (jumlah, urutan, rasio crop, jarak), jadi terlihat tanpa membaca. Dropdown aslinya tetap jadi sumber nilai.
 // Pilih template otomatis (gambar di panel, shortcut, Stream Deck): lewat dropdown supaya alurnya satu.
 function applyKind(kind) { $('aKind').value = kind; $('aKind').dispatchEvent(new Event('change')); syncQuick(); }
-// Susunan yang dipakai Party Voice: terakhir dipilih (AUTO / template otomatis / Party Voice sebelumnya); null = aturan jumlah orang
-// (sampai 7 rata bawah, 8-9 rata atas, 10+ kiri-kanan). Dilupakan saat preset manual diterapkan. Tidak disimpan antar sesi.
+// Susunan yang dipakai Party Voice: terakhir dipilih (AUTO / template otomatis / Party Voice sebelumnya); 'free' = Bebas
+// (frame digeser sendiri); null = aturan jumlah orang (sampai 7 rata bawah, 8-9 rata atas, 10+ kiri-kanan).
+// Dilupakan saat preset manual diterapkan. Disimpan di scene yang dibuka (zoneSets[].kind) lewat sendLayout.
 let partyMemo = null;
+const openScene = () => layout.zoneSets?.find(x => x.id === layout.zones?.set);
 const DOCK_KINDS = ['bottom', 'top', 'left', 'right', 'sides', 'center'];
 function drawKinds() {
   const act = layout.slots.filter(s => s.enabled), gap = Number($('aGap').value);
@@ -219,11 +221,12 @@ function drawKinds() {
       b.onclick = () => applyKind(o.value);
       return b;
     }));
-    // Bebas: lepas kunci susunan; frame tidak dipindah, Party Voice kembali ke aturan jumlah orang
+    // Bebas: lepas kunci susunan; frame tidak dipindah. Party Voice hanya membuang frame yang keluar dan menaruh frame baru di sebelahnya.
+    // Menggeser frame kamera sendiri juga membuat susunan jadi Bebas.
     const free = document.createElement('button');
-    free.type = 'button'; free.className = 'kind free'; free.dataset.kind = ''; free.textContent = 'Bebas';
-    free.title = 'Lepas kunci susunan: frame tidak dipindah. Party Voice kembali ke aturan awal (sampai 7 rata bawah, 8-9 rata atas, 10+ kiri-kanan).';
-    free.onclick = () => { partyMemo = null; $('aKind').value = ''; drawKinds(); };
+    free.type = 'button'; free.className = 'kind free'; free.dataset.kind = 'free'; free.textContent = 'Bebas';
+    free.title = 'Posisi frame bebas: tidak ditata ulang. Ada yang keluar: frame-nya saja yang hilang. Ada yang masuk: frame baru menyambung di sebelah frame terakhir.';
+    free.onclick = () => { partyMemo = 'free'; $('aKind').value = ''; drawKinds(); sendLayout(); };
     $('dockKinds').prepend(free);
   }
   for (const b of document.querySelectorAll('.kind')) b.setAttribute('aria-pressed', String(b.dataset.kind === (($('aKind').value || partyMemo) ?? '')));
@@ -631,7 +634,7 @@ $('lblChip').onclick = () => { onGeneralStyle('label', { show: !layout.style.lab
 $('capChip').onclick = () => (stream ? stopCapture(true) : $('capture').click()); // aktif: hentikan; mati: capture
 
 // transition = true: pindah preset, OBS menganimasikan perpindahannya
-const sendLayout = (transition = false) => { record(); ws.send({ type: 'layout', layout, transition: transition === true }); };
+const sendLayout = (transition = false) => { const sc = openScene(); if (sc) sc.kind = partyMemo || undefined; record(); ws.send({ type: 'layout', layout, transition: transition === true }); };
 
 // ---- urungkan / ulangi (Ctrl+Z, Ctrl+Y atau Ctrl+Shift+Z) ----
 // Tiap layout yang dikirim dicatat. Perubahan beruntun (drag mengirim ~20x/detik) yang jaraknya < 500 ms
@@ -653,6 +656,7 @@ function stepHistory(from, to) {
   if (!from.length || cropDlg.isOpen()) return;
   to.push(JSON.stringify(layout));
   layout = JSON.parse(from.pop());
+  partyMemo = openScene()?.kind ?? null;
   if (video.videoWidth) fitCrops(); // riwayat menyimpan crop di ukuran capture saat itu
   savedJson = JSON.stringify(layout); lastPush = 0;
   resetBulk();
@@ -976,7 +980,11 @@ function render() {
         showMatch($('layoutInner'), 1, s.place, sn.matchIndex === null ? null : others[sn.matchIndex].place);
         positionAll(); commitSoon();
       },
-      end: () => { showGuides({ x: [], y: [] }, $('layoutInner'), 1); showMatch($('layoutInner'), 1, null); showGaps($('layoutInner'), 1, []); commit(); },
+      end: () => {
+        showGuides({ x: [], y: [] }, $('layoutInner'), 1); showMatch($('layoutInner'), 1, null); showGaps($('layoutInner'), 1, []);
+        if (moving.some((o, i) => !o.image && ['x', 'y', 'w', 'h'].some(k => o.place[k] !== starts[i][k]))) partyMemo = 'free'; // frame kamera digeser sendiri: keluar dari susunan otomatis
+        commit();
+      },
     });
   }
   positionAll();
@@ -1049,6 +1057,7 @@ function arrange(fn) {
   if (!ss.length) return;
   const out = fn(ss.map(s => s.place));
   ss.forEach((s, i) => { s.place = clampRect(out[i], CANVAS); });
+  if (ss.some(s => !s.image)) partyMemo = 'free'; // rapikan / panah: keluar dari susunan otomatis
   positionAll(); commit();
 }
 for (const [id, mode] of [['alL', 'left'], ['alH', 'hcenter'], ['alR', 'right'], ['alT', 'top'], ['alV', 'vcenter'], ['alB', 'bottom']]) {
@@ -1682,7 +1691,8 @@ function useZoneSet(id) {
 // zona berganti / nyala / mati: frame langsung ditata ulang dengan susunan terakhir (tanpa susunan: aturan jumlah orang)
 function zoneRelayout() {
   const n = layout.slots.filter(s => s.enabled).length;
-  if (n) applyKind($('aKind').value || partyMemo || partyKind(n));
+  const k = $('aKind').value || partyMemo || partyKind(n);
+  if (n && k !== 'free') applyKind(k); // Bebas: frame dibiarkan
 }
 function renderZones() {
   const z = (layout.zones ??= { on: false, rects: [], set: '' }), sets = (layout.zoneSets ??= []), has = sets.length > 0;
