@@ -1820,9 +1820,8 @@ const zoneDlg = createZoneDialog({
   onSave(s) {
     const i = layout.zoneSets.findIndex(x => x.id === s.id);
     if (i >= 0) Object.assign(layout.zoneSets[i], s); else layout.zoneSets.push(s); // susunan frame scene (slots) tetap
-    const same = layout.zones.set === s.id;
     useZoneSet(s.id);
-    if (same) zoneRelayout(); // area scene yang dibuka berubah: frame ditata ulang mengikutinya
+    zoneRelayout(); // area scene berubah atau scene baru dibuat: frame langsung ditata ulang mengikutinya
   },
   onDelete(id) {
     if (layout.zoneSets.length < 2) return setStatus('Minimal satu scene');
