@@ -210,15 +210,23 @@ function drawKinds() {
     drawKinds.key = key;
     const kinds = [...$('aKind').options].filter(o => o.value);
     const dock = DOCK_KINDS.map(k => kinds.find(o => o.value === k)); // bar Preset di bawah kanvas: beberapa saja, kecil
+    // Gambar tombol tanpa penghindaran zona: avoidZones 20-55 ms per susunan x 22 tombol membekukan UI ~0,4 dtk tiap kali
+    // frame/zona/scene berubah. Zona aktif digambar samar di gambar; posisi persis dihitung saat susunan dipilih.
+    const zoneSvg = (layout.zones?.on ? layout.zones.rects : []).map(z => `<rect class="${z.allow ? 'za' : 'zb'}" x="${z.x}" y="${z.y}" width="${z.w}" height="${z.h}"/>`).join('');
+    const svgCache = new Map();
     for (const [host, list] of [[$('aKinds'), kinds], [$('qKinds'), kinds], [$('dockKinds'), dock]]) host.replaceChildren(...list.map(o => {
       const b = document.createElement('button');
       b.type = 'button'; b.className = 'kind'; b.dataset.kind = o.value; b.title = o.text; b.setAttribute('aria-label', o.text);
-      const big = Math.max(150, Math.min(380, 1500 / Math.max(act.length, 1)));
-      const laid = host === $('dockKinds')
-        ? autoLayout(act.map(s => ({ ...s, place: { ...s.place, w: big, h: big * .75 } })), o.value, 60, CANVAS)
-        : keepOutOfZones(autoLayout(act, o.value, gap, CANVAS), o.value, gap, true);
-      const rects = laid.map(s => `<rect class="${s.image ? 'v' : 't'}" x="${s.place.x}" y="${s.place.y}" width="${s.place.w}" height="${s.place.h}" rx="24"/>`).join('');
-      b.innerHTML = `<svg viewBox="0 0 1920 1080" aria-hidden="true"><rect class="c" width="1920" height="1080" rx="40"/>${rects}</svg>`;
+      const isDock = host === $('dockKinds'), ck = (isDock ? 'd:' : 'p:') + o.value;
+      if (!svgCache.has(ck)) {
+        const big = Math.max(150, Math.min(380, 1500 / Math.max(act.length, 1)));
+        const laid = isDock
+          ? autoLayout(act.map(s => ({ ...s, place: { ...s.place, w: big, h: big * .75 } })), o.value, 60, CANVAS)
+          : autoLayout(act, o.value, gap, CANVAS);
+        const rects = laid.map(s => `<rect class="${s.image ? 'v' : 't'}" x="${s.place.x}" y="${s.place.y}" width="${s.place.w}" height="${s.place.h}" rx="24"/>`).join('');
+        svgCache.set(ck, `<svg viewBox="0 0 1920 1080" aria-hidden="true"><rect class="c" width="1920" height="1080" rx="40"/>${isDock ? '' : zoneSvg}${rects}</svg>`);
+      }
+      b.innerHTML = svgCache.get(ck);
       b.onclick = () => applyKind(o.value);
       return b;
     }));
@@ -284,8 +292,9 @@ $('aGap').oninput = e => {
   $('aGapVal').textContent = e.target.value;
   if (!bulk.auto) return drawKinds(); // template aktif: render() per frame yang menggambar ulang
   bulk.auto.gap = Number(e.target.value);
-  runBulk();
+  gapRaf ||= requestAnimationFrame(() => { gapRaf = 0; if (bulk.auto) runBulk(); }); // dengan zona satu susunan ~50 ms: sekali per frame layar
 };
+let gapRaf = 0;
 
 // Jadikan ukuran utama: semua tile aktif persis seukuran tile terpilih. Lebar saja tidak cukup (tinggi ikut rasio crop
 // masing-masing), jadi rasio crop juga disamakan dengan slot utama. Sesi baru supaya Urungkan kembali ke sebelum tombol ini.

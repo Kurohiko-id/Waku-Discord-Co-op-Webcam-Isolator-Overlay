@@ -736,4 +736,6 @@ label:has(> input[type=checkbox]) { justify-content: flex-start; }
 .kind .c { fill: var(--surface-2); }
 .kind .t { fill: var(--ink3); }
 .kind .v { fill: var(--accent-soft); }
+.kind .za { fill: #4cd97b24; } /* zona aktif di gambar template: hanya penanda, posisi persis dihitung saat dipilih */
+.kind .zb { fill: #ff6b6b24; }
 .kind:hover .t, .kind[aria-pressed="true"] .t { fill: var(--accent); }
