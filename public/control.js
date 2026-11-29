@@ -1817,6 +1817,7 @@ const zoneDlg = createZoneDialog({
   sets: () => layout.zoneSets,
   active: () => layout.zones.set,
   slots: () => layout.slots,
+  preview: rects => { const box = allowBox(rects); return box ? fillBox(layout.slots, box, Number($('aGap').value)) : layout.slots; }, // kotak putih di popup: posisi frame bila disimpan
   onSave(s) {
     const i = layout.zoneSets.findIndex(x => x.id === s.id);
     if (i >= 0) Object.assign(layout.zoneSets[i], s); else layout.zoneSets.push(s); // susunan frame scene (slots) tetap

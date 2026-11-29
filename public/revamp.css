@@ -422,23 +422,45 @@ dialog .hint { font-size: 12px; color: var(--ink3); }
 #dlgSlots button { min-height: 30px; border: 1px solid transparent; border-radius: 8px; background: var(--surface-2); font: 500 12.5px var(--font); }
 #dlgSlots button.ghost { border: 1px dashed var(--line-2); background: none; }
 
-/* Zona: kartu scene, pilihan Izinkan / Blok sebagai segmen, kanvas seperti kanvas utama */
-.z-lib { gap: 6px; padding: 10px 14px; }
-.z-card { width: 128px; padding: 6px; gap: 6px; border: 1px solid transparent; border-radius: 10px; background: none; font: 500 12.5px var(--font); color: var(--ink2); }
-.z-card:hover { background: var(--surface-2); color: var(--ink); }
-.z-card[aria-pressed="true"] { border-color: var(--accent-line); background: var(--accent-soft); box-shadow: none; color: var(--ink); }
-.z-card svg { border-radius: 6px; background: var(--bg); }
-.z-card.new { min-height: 0; align-self: stretch; border: 1px dashed var(--line-2); color: var(--ink2); }
-.z-tools { gap: 10px; padding: 12px 18px 0; }
-#zKind { gap: 2px; padding: 2px; border-radius: 9px; background: var(--surface-2); }
-#zKind .btn, #zKind .btn:hover { min-height: 28px; padding: 0 12px; border: 0; border-radius: 7px; background: none; box-shadow: none; font: 500 12.5px var(--font); color: var(--ink2); }
-#zKind .btn[aria-pressed="true"] { background: #ff6b6b2e; color: #ffb3b3; box-shadow: none; }
-#zKind .btn.allow[aria-pressed="true"] { background: var(--ok-soft); color: var(--ok); }
-.z-view { padding: 12px 18px 16px; }
-#zStage { border-radius: 10px; background-color: var(--bg); box-shadow: 0 0 0 1px var(--line); }
-#zStage .zf { border-radius: 6px; }
-.zn .zx { border: 0; border-radius: 50%; background: #2a0606e6; color: #ffc2c2; }
-.z-name { color: var(--ink2); font-size: 13px; }
+/* Area scene: nama scene di header, Izinkan / Blok sebagai segmen bertitik warna, kanvas sebesar mungkin.
+   Hanya area terpilih yang punya pegangan sudut dan tombol hapus; kotak putih putus-putus = posisi frame nanti. */
+#zDialog[open] { width: min(1240px, 95vw); }
+.z-head { display: flex; align-items: center; gap: 14px; }
+.z-head h2 { flex: none; }
+#zName { flex: 0 1 280px; min-width: 0; font-weight: 500; }
+.z-count { margin-left: auto; font: 500 12px var(--mono); font-variant-numeric: tabular-nums; color: var(--ink3); }
+.z-tools { display: flex; align-items: center; gap: 14px; padding: 12px 18px 0; }
+#zKind { flex-direction: row; gap: 2px; padding: 3px; border-radius: 10px; background: var(--surface-2); }
+#zKind .btn, #zKind .btn:hover { display: inline-flex; align-items: center; gap: 7px; min-height: 30px; padding: 0 8px 0 11px; border: 0; border-radius: 7px; background: none; box-shadow: none; font: 500 13px var(--font); color: var(--ink2); }
+#zKind .btn:hover { color: var(--ink); }
+#zKind .btn[aria-pressed="true"] { background: #e0675f26; color: #ffb3ad; }
+#zKind .btn.allow[aria-pressed="true"] { background: var(--ok-soft); color: #8fe3a6; }
+#zKind kbd { min-width: 17px; padding: 1px 4px; border-radius: 4px; background: #ffffff0f; font: 500 10.5px/1.4 var(--mono); color: var(--ink3); text-align: center; }
+#zKind .btn[aria-pressed="true"] kbd { background: #00000033; color: inherit; }
+.z-dot { flex: none; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #ff6b6b; }
+.allow .z-dot, .z-dot.ok { background: #4cd97b; }
+.z-dot.bad { background: #ff6b6b; }
+.z-dot.ghost { width: 11px; height: 8px; border: 1.5px dashed #ffffffa6; border-radius: 2px; background: none; }
+.z-hint { flex: 1; min-width: 0; overflow: hidden; font-size: 12.5px; color: var(--ink2); white-space: nowrap; text-overflow: ellipsis; }
+#zClear:disabled { opacity: .4; cursor: default; }
+.z-view { padding: 12px 18px 10px; }
+#zStage { width: min(100%, calc((100vh - 300px) * 16 / 9)); border-radius: 10px; background-color: var(--bg); box-shadow: 0 0 0 1px var(--line); }
+#zGhosts { position: absolute; inset: 0; pointer-events: none; }
+#zStage .zf { border: 1.5px dashed #ffffff8c; border-radius: 6px; background: #ffffff0d; transition: left .18s cubic-bezier(.16, 1, .3, 1), top .18s cubic-bezier(.16, 1, .3, 1), width .18s cubic-bezier(.16, 1, .3, 1), height .18s cubic-bezier(.16, 1, .3, 1); }
+#zStage .zn { border-radius: calc(6px / var(--k, .5)); }
+#zStage .zn.sel { box-shadow: 0 0 0 calc(2px / var(--k, .5)) var(--accent), 0 calc(6px / var(--k, .5)) calc(18px / var(--k, .5)) #0008; z-index: 2; }
+#zStage .zn:not(.sel) :is(.c, .zx) { display: none; }
+#zStage .zn:not(.sel):hover { filter: brightness(1.25); }
+.zn .zx { display: grid; place-items: center; border: 0; border-radius: 50%; background: #1c1d21f0; color: var(--ink); box-shadow: 0 2px 8px #0007; }
+.zn .zx:hover { background: var(--bad); color: #2a0606; }
+.zn .zx svg { width: 55%; height: 55%; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.z-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; padding: 0 18px 12px; font-size: 12px; color: var(--ink3); }
+.z-legend span { display: inline-flex; align-items: center; gap: 7px; }
+.z-legend .z-obs { margin-left: auto; }
+#zDialog .dlg-foot { gap: 8px; }
+#zMsg { margin-right: auto; }
+#zDialog .btn.z-del:not(.danger) { background: none; color: var(--bad); }
+#zDialog .btn.z-del:not(.danger):hover { background: var(--bad-soft); }
 
 /* Virtual frame */
 .v-view { border-radius: 10px; }

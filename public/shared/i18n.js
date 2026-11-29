@@ -265,6 +265,16 @@ const EN = {
   'Log tidak berisi token / secret Discord.': 'Logs contain no Discord token / secret.',
   'Tersalin. Tempel ke chat atau issue.': 'Copied. Paste it into a chat or issue.', 'Gagal membuat laporan.': 'Couldn’t create the report.',
   'Pengaturan Discord tidak bisa dibuka di PC ini (data dipindah?). Isi ulang Client ID dan Client Secret di tab Atur.': 'Discord settings can’t be opened on this PC (data moved?). Re-enter the Client ID and Client Secret in the Settings tab.',
+  // popup Area scene
+  'Area scene': 'Scene areas', 'Scene baru': 'New scene', 'Nama scene': 'Scene name', 'Jenis area': 'Area type', 'Hapus area': 'Delete area',
+  'Frame di dalam': 'Frames inside', 'Frame menjauh': 'Frames stay out', 'Posisi frame nanti': 'Where frames will go',
+  'Selama popup ini terbuka, area juga tampil di OBS': 'While this popup is open, the areas also show in OBS',
+  'Hapus scene': 'Delete scene', 'Yakin hapus scene?': 'Delete scene?',
+  'Area izinkan: frame ditaruh di dalam area hijau, sebesar mungkin': 'Allow area: frames go inside the green area, as big as possible',
+  'Area blok: frame tidak ditaruh di area merah': 'Block area: frames stay out of the red area',
+  'Area dipilih: geser, tarik sudutnya, 1 / 2 ganti jenis, Del hapus': 'Area selected: drag it, pull a corner, 1 / 2 changes type, Del deletes',
+  'Tarik di tempat kosong untuk area baru, klik area untuk memilih': 'Drag on an empty spot for a new area, click an area to select it',
+  'Tarik di kanvas untuk menggambar area': 'Drag on the canvas to draw an area',
 };
 
 // Teks yang dirangkai dengan angka/nama. Hasil EN boleh fungsi (argumen seperti String.replace).
@@ -300,6 +310,8 @@ const PATTERNS = [
   [/^(.+) dipindah dari baris (\d+)$/s, '$1 moved from row $2'],
   [/^Template: (.*)$/s, 'Template: $1'],
   [/^Maksimal (\d+) zona$/, 'At most $1 zones'],
+  [/^Maksimal (\d+) (area|scene)$/, (_, n, w) => 'At most ' + n + ' ' + (w === 'area' ? 'areas' : 'scenes')],
+  [/^(\d+) \/ (\d+) area$/, '$1 / $2 areas'],
   [/^(\d+) orang$/, '$1 people'],
   [/^(\d+) kotak$/, (_, n) => n + (n === '1' ? ' box' : ' boxes')],
   [/^Party Voice: (\d+) orang$/, 'Party Voice: $1 people'],

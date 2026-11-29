@@ -317,16 +317,15 @@
   <div class="dlg-foot"><button id="dlgCancel" class="btn" type="button">Batal</button><button id="dlgSave" class="btn" type="button">Simpan</button></div>
 </dialog>
 <dialog id="zDialog" aria-labelledby="zTitle">
-  <div class="dlg-head"><h2 id="zTitle">Zona</h2></div>
-  <div class="z-lib" id="zLib" role="group" aria-label="Zona tersimpan"></div>
+  <div class="dlg-head z-head"><h2 id="zTitle">Area scene</h2><input id="zName" maxlength="40" aria-label="Nama scene" placeholder="Nama scene" autocomplete="off"><span class="z-count" id="zCount"></span></div>
   <div class="z-tools">
-    <div class="zone-kind" id="zKind" role="group" aria-label="Jenis zona"><button type="button" class="btn allow" data-k="allow" aria-pressed="true" title="Kotak berikutnya zona izinkan: frame hanya ditaruh di dalam zona hijau">Izinkan</button><button type="button" class="btn" data-k="" aria-pressed="false" title="Kotak berikutnya zona blok: frame tidak ditaruh di sini">Blok</button></div>
+    <div class="zone-kind" id="zKind" role="group" aria-label="Jenis area"><button type="button" class="btn allow" data-k="allow" aria-pressed="true" title="Area izinkan: frame ditaruh di dalam area hijau, sebesar mungkin"><i class="z-dot"></i>Izinkan<kbd>1</kbd></button><button type="button" class="btn" data-k="" aria-pressed="false" title="Area blok: frame tidak ditaruh di area merah"><i class="z-dot"></i>Blok<kbd>2</kbd></button></div>
+    <span class="z-hint" id="zHint"></span>
     <button id="zClear" class="btn small" type="button">Kosongkan</button>
-    <span class="hint" id="zCount"></span>
-    <span class="hint">Tarik di kanvas untuk menggambar. Selama popup ini terbuka, zona juga tampil di OBS.</span>
   </div>
   <div class="z-view"><div id="zStage"></div></div>
-  <div class="dlg-foot"><label class="z-name">Nama <input id="zName" maxlength="40"></label><span class="hint" id="zMsg" role="status"></span><button id="zDelete" class="btn" type="button" hidden>Hapus</button><button id="zClose" class="btn" type="button">Tutup</button><button id="zSave" class="btn primary" type="button">Simpan</button></div>
+  <div class="z-legend"><span><i class="z-dot ok"></i>Frame di dalam</span><span><i class="z-dot bad"></i>Frame menjauh</span><span><i class="z-dot ghost"></i>Posisi frame nanti</span><span class="z-obs">Selama popup ini terbuka, area juga tampil di OBS</span></div>
+  <div class="dlg-foot"><button id="zDelete" class="btn z-del" type="button" hidden>Hapus scene</button><span class="hint" id="zMsg" role="status"></span><button id="zClose" class="btn" type="button">Batal</button><button id="zSave" class="btn primary" type="button">Simpan</button></div>
 </dialog>
 <dialog id="vDialog" aria-labelledby="vTitle">
   <div class="dlg-head"><h2 id="vTitle">Tambah virtual frame</h2></div>
