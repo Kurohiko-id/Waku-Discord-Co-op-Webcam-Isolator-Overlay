@@ -26,7 +26,7 @@ const video = $('src');
 const CANVAS = { w: 1920, h: 1080 };
 const SNAP = 16;
 
-let layout = { slots: [], settings: { animate: true, greenMin: 0.02, detectEnabled: true }, style: defaultStyle(), template: 'sticker-night', guides: { x: [], y: [] }, presets: [], library: [] };
+let layout = { slots: [], settings: { animate: true, greenMin: 0.02, detectEnabled: true }, style: defaultStyle(), template: 'sticker-night', guides: { x: [], y: [] }, presets: [], temp: [], library: [] }; // temp ada sejak awal: Party Voice sebelum layout dari server tiba tidak crash di pushTemp
 let selected = null;
 const group = new Set(); // pilih banyak (Ctrl+klik / tarik kotak): >= 2 id, digeser bersama; selected = yang terakhir diklik
 let stream = null;
@@ -102,7 +102,10 @@ function onMsg(msg) {
 }
 
 const frame = () => (video.videoWidth ? { w: video.videoWidth, h: video.videoHeight } : { w: 1920, h: 1080 });
-const layoutScale = () => $('layoutStage').clientWidth / CANVAS.w;
+// Lebar kanvas disimpan oleh ResizeObserver: membaca clientWidth tepat setelah DOM diubah (render/positionAll)
+// memaksa browser menghitung ulang layout seluruh halaman tiap kali (~1/3 waktu klik Party Voice di profil).
+let stageW = 0;
+const layoutScale = () => (stageW || $('layoutStage').clientWidth) / CANVAS.w;
 const selectedSlot = () => layout.slots.find(s => s.id === selected);
 
 // Panel Layout dirender di kanvas asli 1920x1080 (#layoutInner) lalu diskalakan lewat --k.
@@ -1409,7 +1412,7 @@ window.addEventListener('resize', positionAll);
 // ukuran panel mengikuti jendela dan kolom, jadi skala harus dihitung ulang saat ukurannya berubah
 // Animasi lipat panel mengubah ukuran tiap frame: hitung ulang paling sering sekali per frame.
 let positionReq = 0;
-new ResizeObserver(() => { positionReq ||= requestAnimationFrame(() => { positionReq = 0; positionAll(); }); }).observe($('layoutStage'));
+new ResizeObserver(([e]) => { stageW = e.target.clientWidth; positionReq ||= requestAnimationFrame(() => { positionReq = 0; positionAll(); }); }).observe($('layoutStage'));
 
 // tab pengaturan di rel kiri
 const tabButtons = [...document.querySelectorAll('.tabs [role=tab]')];

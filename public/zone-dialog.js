@@ -130,6 +130,7 @@ export function createZoneDialog({ sets, active, slots, preview = () => slots(),
     const up = () => {
       stage.removeEventListener('pointermove', mv); stage.removeEventListener('pointerup', up); stage.removeEventListener('pointercancel', up);
       d.remove();
+      if (!draft) return; // popup ditutup (Esc) di tengah menggambar
       if (r.w >= 16 && r.h >= 16) { draft.rects.push(kind(r)); sel = draft.rects.length - 1; }
       render(); changed();
     };
@@ -154,7 +155,7 @@ export function createZoneDialog({ sets, active, slots, preview = () => slots(),
     dlg.close();
     onSave({ id, name, rects });
   };
-  $('zName').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('zSave').click(); } });
+  $('zName').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); $('zSave').click(); } });
   $('zDelete').onclick = () => {
     if (!sure) return armDelete(true);
     const id = draft.id;
