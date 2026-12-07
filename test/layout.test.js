@@ -151,7 +151,7 @@ test('menolak input rusak', () => {
     { slots: [{ ...ok, crop: { ...ok.crop, w: 0 } }] },
     { slots: [{ ...ok, place: { ...ok.place, x: NaN } }] },
     { slots: [ok, ok] },
-    { slots: Array.from({ length: 17 }, (_, i) => newSlot('s' + i, i)) },
+    { slots: Array.from({ length: 33 }, (_, i) => newSlot('s' + i, i)) },
   ];
   for (const b of bad) assert.equal(validateLayout(b), null);
 });

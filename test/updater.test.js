@@ -127,3 +127,26 @@ test('catatan semua versi yang terlewat ikut dikirim, terbaru dulu', () => {
   u.emit('update-available', { version: '2.0.0', releaseNotes: [{ version: '2.0.0', note: '<p>b</p>' }, { version: '1.0.7', note: '<p>a</p>' }, { version: '1.0.6', note: null }] });
   assert.deepEqual(up.state().notes, [{ version: '2.0.0', note: '<p>b</p>' }, { version: '1.0.7', note: '<p>a</p>' }]);
 });
+
+test('jumlah versi yang terlewat ikut dikirim; "lewati" berlaku 14 hari lalu popup muncul lagi', () => {
+  let saved = {}, t = 1e12;
+  const store = { get: () => saved, set: v => { saved = v; } };
+  const open = () => { const u = fake(); return { u, up: createUpdater({ updater: u, packaged: true, send: () => {}, store, now: () => t }) }; };
+  const notes = [{ version: '1.3.0', note: '<p>c</p>' }, { version: '1.2.0', note: null }, { version: '1.1.0', note: '<p>a</p>' }];
+  const a = open();
+  a.up.check();
+  a.u.emit('update-available', { version: '1.3.0', releaseNotes: notes });
+  assert.equal(a.up.state().behind, 3); // versi tanpa catatan tetap dihitung
+  a.up.skip();
+  saved.day = 'kemarin';
+  t += 13 * 864e5;
+  const b = open();
+  b.up.check();
+  b.u.emit('update-available', { version: '1.3.0', releaseNotes: notes });
+  assert.deepEqual([b.up.state().prompt, b.up.state().skipped], [undefined, true]);
+  t += 2 * 864e5;
+  const c = open();
+  c.up.check();
+  c.u.emit('update-available', { version: '1.3.0', releaseNotes: '<p>c</p>' });
+  assert.deepEqual([c.up.state().prompt, c.up.state().skipped, c.up.state().behind], [true, undefined, undefined]); // satu versi: tanpa angka
+});

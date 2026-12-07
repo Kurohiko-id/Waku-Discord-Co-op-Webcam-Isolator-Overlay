@@ -38,3 +38,15 @@ test('createShortcuts: simpan, daftar ulang, catat yang gagal, tolak duplikat', 
   sc.pause(false);
   assert.ok(registered.has('Control+P'));
 });
+
+test('cleanAction: aksi Party Voice, scene, zona, label, urungkan', async () => {
+  const { cleanAction } = await import('../electron/shortcuts.js');
+  assert.deepEqual(cleanAction({ type: 'party', n: 5, set: 'auto' }), { type: 'party', n: 5 });
+  assert.deepEqual(cleanAction({ type: 'party', n: 17 }), { type: 'party' }); // di luar 2..16: jadi bergantian
+  assert.deepEqual(cleanAction({ type: 'party', set: 'manual' }), { type: 'party', set: 'manual' });
+  assert.deepEqual(cleanAction({ type: 'scene', id: 'z1abc' }), { type: 'scene', id: 'z1abc' });
+  assert.deepEqual(cleanAction({ type: 'scene', id: '../x' }), { type: 'scene' });
+  assert.deepEqual(cleanAction({ type: 'zones', set: 'off' }), { type: 'zones', set: 'off' });
+  assert.deepEqual(cleanAction({ type: 'label', set: 'x' }), { type: 'label' });
+  assert.deepEqual(cleanAction({ type: 'undo', x: 1 }), { type: 'undo' });
+});

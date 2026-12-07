@@ -19,20 +19,22 @@ export const encode = (op, obj) => {
   head.writeInt32LE(body.length, 4);
   return Buffer.concat([head, body]);
 };
-export function decoder(onPacket) {
+// onBad: panjang paket tidak masuk akal, aliran sudah tidak selaras: pemanggil sebaiknya memutus dan menyambung ulang.
+export function decoder(onPacket, onBad) {
   let buf = Buffer.alloc(0);
   return chunk => {
     buf = Buffer.concat([buf, chunk]);
     while (buf.length >= 8) {
       const len = buf.readInt32LE(4);
       // panjang negatif membuat loop ini tak pernah maju (server beku); raksasa membuat buffer tumbuh tanpa batas
-      if (len < 0 || len > MAX_PACKET) { buf = Buffer.alloc(0); return; }
+      if (len < 0 || len > MAX_PACKET) { buf = Buffer.alloc(0); onBad?.(); return; }
       if (buf.length < 8 + len) break;
       const op = buf.readInt32LE(0);
       const body = buf.subarray(8, 8 + len);
       buf = buf.subarray(8 + len);
       let data;
       try { data = JSON.parse(body); } catch { continue; }
+      if (!data || typeof data !== 'object') continue; // mis. null: bukan paket RPC
       onPacket(op, data);
     }
   };
@@ -58,7 +60,7 @@ export const memberName = v => v.nick || v.user?.global_name || v.user?.username
 
 // status: off (Discord tidak berjalan) | connecting | authorize (menunggu klik Authorize) | ready | denied | error
 // tokenStore: { read, write } (secret-store.js); tokenFile = pintasan untuk berkas JSON biasa.
-export function createDiscord({ clientId, clientSecret, tokenFile, tokenStore = jsonFile(tokenFile), onState, onSpeaking, log = () => {}, pipes = [...Array(10).keys()].map(pipePath), timeoutMs = 10000 }) {
+export function createDiscord({ clientId, clientSecret, tokenFile, tokenStore = jsonFile(tokenFile), onState, onSpeaking, log = () => {}, pipes = [...Array(10).keys()].map(pipePath), timeoutMs = 10000, retryMs = 5000 }) {
   let sock = null, stopped = false, retryTimer = null, nonce = 0, retryNow = false;
   let chSeq = 0; // pindah channel beruntun: hanya permintaan terakhir yang boleh mengisi state
   const pending = new Map();
@@ -67,11 +69,13 @@ export function createDiscord({ clientId, clientSecret, tokenFile, tokenStore = 
   const emit = () => { state.members = [...members].map(([id, name]) => ({ id, name })); onState({ ...state }); };
   const setStatus = (status, error) => { state.status = status; state.error = error; emit(); };
 
+  // transient: gangguan sementara (tidak dijawab, internet putus), bukan izin ditolak: sambung ulang sendiri
+  const transient = e => Object.assign(e, { transient: true });
   const send = (op, obj) => sock?.write(encode(op, obj));
   const command = (cmd, args, evt) => new Promise((resolve, reject) => {
     const n = String(++nonce);
     // AUTHORIZE menunggu klik pengguna di Discord; perintah lain yang tak dijawab tidak boleh menggantung selamanya
-    const timer = cmd === 'AUTHORIZE' ? null : setTimeout(() => { pending.delete(n); reject(new Error(cmd + ' tidak dijawab Discord')); }, timeoutMs);
+    const timer = cmd === 'AUTHORIZE' ? null : setTimeout(() => { pending.delete(n); reject(transient(new Error(cmd + ' tidak dijawab Discord'))); }, timeoutMs);
     timer?.unref();
     const done = f => v => { clearTimeout(timer); f(v); };
     pending.set(n, { resolve: done(resolve), reject: done(reject) });
@@ -88,7 +92,8 @@ export function createDiscord({ clientId, clientSecret, tokenFile, tokenStore = 
     const r = await fetch('https://discord.com/api/oauth2/token', {
       method: 'POST',
       body: new URLSearchParams({ client_id: clientId, client_secret: clientSecret, ...params }),
-    });
+      signal: AbortSignal.timeout(15000),
+    }).catch(e => { throw transient(new Error('token: ' + (e?.message ?? e))); }); // tidak sampai ke Discord: offline / timeout
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error('token: ' + (j.error_description || j.error || r.status));
     return saveToken(j);
@@ -97,10 +102,10 @@ export function createDiscord({ clientId, clientSecret, tokenFile, tokenStore = 
   async function authenticate() {
     let tok = readToken();
     if (tok?.refresh_token && tok.expires_at < Date.now() + 60_000) {
-      try { tok = await tokenRequest({ grant_type: 'refresh_token', refresh_token: tok.refresh_token }); } catch { tok = null; }
+      try { tok = await tokenRequest({ grant_type: 'refresh_token', refresh_token: tok.refresh_token }); } catch (e) { if (e.transient) throw e; tok = null; } // offline: token masih sah, jangan minta izin lagi
     }
     if (tok) {
-      try { return await command('AUTHENTICATE', { access_token: tok.access_token }); } catch { /* token dicabut: minta izin lagi */ }
+      try { return await command('AUTHENTICATE', { access_token: tok.access_token }); } catch (e) { if (e.transient) throw e; /* token dicabut: minta izin lagi */ }
     }
     setStatus('authorize');
     const { code } = await command('AUTHORIZE', { client_id: clientId, scopes: SCOPES });
@@ -143,7 +148,8 @@ export function createDiscord({ clientId, clientSecret, tokenFile, tokenStore = 
           .catch(e => {
             if (sock !== mine) return; // koneksi ini sudah putus/diganti: status diurus handler close
             const msg = String(e.message).slice(0, 200);
-            log('discord_auth_error', { msg });
+            log('discord_auth_error', { msg, transient: !!e.transient });
+            if (e.transient) return sock?.destroy(); // handler close menyambung ulang 5 detik lagi
             // ditolak/gagal: jangan coba sendiri (popup berulang mengganggu); tombol di /control mencoba lagi
             setStatus(/denied|cancel|5000/i.test(msg) ? 'denied' : 'error', msg);
             sock?.destroy();
@@ -152,7 +158,7 @@ export function createDiscord({ clientId, clientSecret, tokenFile, tokenStore = 
       }
       case 'VOICE_CHANNEL_SELECT':
         if (!d.channel_id) selectChannel(null);
-        else { const seq = ++chSeq; command('GET_CHANNEL', { channel_id: d.channel_id }).then(ch => selectChannel(ch, seq)).catch(() => {}); }
+        else { const seq = ++chSeq; command('GET_CHANNEL', { channel_id: d.channel_id }).catch(() => command('GET_SELECTED_VOICE_CHANNEL', {})).then(ch => selectChannel(ch, seq)).catch(e => log('discord_channel_error', { msg: String(e.message).slice(0, 200) })); }
         break;
       case 'VOICE_STATE_CREATE':
       case 'VOICE_STATE_UPDATE':
@@ -190,10 +196,10 @@ export function createDiscord({ clientId, clientSecret, tokenFile, tokenStore = 
     if (stopped || sock) return;
     setStatus('connecting');
     let s;
-    try { s = await openPipe(pipes); } catch { setStatus('off'); return schedule(5000); }
+    try { s = await openPipe(pipes); } catch { setStatus('off'); return schedule(retryMs); }
     if (stopped) return s.destroy();
     sock = s;
-    sock.on('data', decoder(onPacket));
+    sock.on('data', decoder(onPacket, () => s.destroy()));
     sock.on('error', () => {});
     sock.on('close', () => {
       sock = null;
@@ -206,7 +212,7 @@ export function createDiscord({ clientId, clientSecret, tokenFile, tokenStore = 
       if (retryNow) { retryNow = false; return connect(); } // tombol "coba lagi" saat socket masih terbuka
       if (state.status === 'denied' || state.status === 'error') return emit(); // tunggu tombol "coba lagi"
       setStatus('off');
-      schedule(5000);
+      schedule(retryMs);
     });
     send(OP.HANDSHAKE, { v: 1, client_id: clientId });
   }

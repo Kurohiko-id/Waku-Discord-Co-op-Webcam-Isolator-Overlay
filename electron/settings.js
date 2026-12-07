@@ -2,6 +2,7 @@
 import { app } from 'electron';
 import fs from 'node:fs';
 import path from 'node:path';
+import { writeAtomic } from '../secret-store.js';
 
 // Log proses utama (crash, server mati, error tak tertangani), JSON per baris.
 // Terpisah dari waku.log milik server supaya rotasi keduanya tidak saling ganggu. Tidak pernah berisi token/secret.
@@ -26,6 +27,6 @@ export const readSettings = () => {
 export const saveSettings = s => {
   fs.mkdirSync(path.dirname(settingsFile()), { recursive: true });
   const next = { ...readSettings(), ...s };
-  fs.writeFileSync(settingsFile(), JSON.stringify(next, null, 2));
+  writeAtomic(settingsFile(), JSON.stringify(next, null, 2)); // terpotong = port kembali ke bawaan (link OBS putus) dan shortcut hilang
   cache = next; // baru dipakai setelah berhasil ditulis
 };

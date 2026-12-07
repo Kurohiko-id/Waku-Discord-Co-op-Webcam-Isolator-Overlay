@@ -2,17 +2,26 @@
   "$schema": "https://schemas.elgato.com/streamdeck/plugins/manifest.json",
   "UUID": "id.kurohiko.waku",
   "Name": "Waku",
-  "Version": "1.1.1.0",
+  "Version": "1.2.0.0",
   "Author": "Kurohiko",
-  "Description": "Control Waku (Discord co-op webcam overlay for OBS): switch presets, templates and auto layouts, toggle speaking detection.",
+  "Description": "Control Waku (Discord co-op webcam overlay for OBS): presets, templates, auto layouts, scenes, Party Voice, zones, name labels, speaking detection and undo.",
   "Icon": "imgs/plugin",
   "Category": "Waku",
   "CategoryIcon": "imgs/category",
   "CodePath": "bin/plugin.js",
   "SDKVersion": 2,
-  "Software": { "MinimumVersion": "6.5" },
-  "OS": [{ "Platform": "windows", "MinimumVersion": "10" }],
-  "Nodejs": { "Version": "20" },
+  "Software": {
+    "MinimumVersion": "6.5"
+  },
+  "OS": [
+    {
+      "Platform": "windows",
+      "MinimumVersion": "10"
+    }
+  ],
+  "Nodejs": {
+    "Version": "20"
+  },
   "Actions": [
     {
       "UUID": "id.kurohiko.waku.preset",
@@ -20,8 +29,16 @@
       "Tooltip": "Apply a saved Waku preset",
       "Icon": "imgs/action-preset",
       "PropertyInspectorPath": "ui/preset.html",
-      "States": [{ "Image": "imgs/key-preset", "TitleAlignment": "bottom", "FontSize": 11 }],
-      "Controllers": ["Keypad"]
+      "States": [
+        {
+          "Image": "imgs/key-preset",
+          "TitleAlignment": "bottom",
+          "FontSize": 11
+        }
+      ],
+      "Controllers": [
+        "Keypad"
+      ]
     },
     {
       "UUID": "id.kurohiko.waku.template",
@@ -29,8 +46,16 @@
       "Tooltip": "Switch to a template, or to the next one",
       "Icon": "imgs/action-template",
       "PropertyInspectorPath": "ui/template.html",
-      "States": [{ "Image": "imgs/key-template", "TitleAlignment": "bottom", "FontSize": 11 }],
-      "Controllers": ["Keypad"]
+      "States": [
+        {
+          "Image": "imgs/key-template",
+          "TitleAlignment": "bottom",
+          "FontSize": 11
+        }
+      ],
+      "Controllers": [
+        "Keypad"
+      ]
     },
     {
       "UUID": "id.kurohiko.waku.layout",
@@ -38,8 +63,16 @@
       "Tooltip": "Arrange all cameras with an auto layout (left, right, bottom, grid, ...)",
       "Icon": "imgs/action-layout",
       "PropertyInspectorPath": "ui/layout.html",
-      "States": [{ "Image": "imgs/key-layout", "TitleAlignment": "bottom", "FontSize": 11 }],
-      "Controllers": ["Keypad"]
+      "States": [
+        {
+          "Image": "imgs/key-layout",
+          "TitleAlignment": "bottom",
+          "FontSize": 11
+        }
+      ],
+      "Controllers": [
+        "Keypad"
+      ]
     },
     {
       "UUID": "id.kurohiko.waku.detect",
@@ -49,10 +82,145 @@
       "PropertyInspectorPath": "ui/detect.html",
       "DisableAutomaticStates": true,
       "States": [
-        { "Image": "imgs/key-detect-on", "TitleAlignment": "bottom", "FontSize": 11 },
-        { "Image": "imgs/key-detect-off", "TitleAlignment": "bottom", "FontSize": 11 }
+        {
+          "Image": "imgs/key-detect-on",
+          "TitleAlignment": "bottom",
+          "FontSize": 11
+        },
+        {
+          "Image": "imgs/key-detect-off",
+          "TitleAlignment": "bottom",
+          "FontSize": 11
+        }
       ],
-      "Controllers": ["Keypad"]
+      "Controllers": [
+        "Keypad"
+      ]
+    },
+    {
+      "UUID": "id.kurohiko.waku.party",
+      "Name": "Party Voice mode",
+      "Tooltip": "Switch Party Voice between Auto and Manual (shows the current mode)",
+      "Icon": "imgs/action-party",
+      "PropertyInspectorPath": "ui/party.html",
+      "DisableAutomaticStates": true,
+      "States": [
+        {
+          "Image": "imgs/key-party-auto",
+          "TitleAlignment": "bottom",
+          "FontSize": 11
+        },
+        {
+          "Image": "imgs/key-party-manual",
+          "TitleAlignment": "bottom",
+          "FontSize": 11
+        }
+      ],
+      "Controllers": [
+        "Keypad"
+      ]
+    },
+    {
+      "UUID": "id.kurohiko.waku.people",
+      "Name": "Party Voice people",
+      "Tooltip": "Set Party Voice to a number of people (Manual mode)",
+      "Icon": "imgs/action-people",
+      "PropertyInspectorPath": "ui/people.html",
+      "States": [
+        {
+          "Image": "imgs/key-people",
+          "TitleAlignment": "bottom",
+          "FontSize": 11
+        }
+      ],
+      "Controllers": [
+        "Keypad"
+      ]
+    },
+    {
+      "UUID": "id.kurohiko.waku.scene",
+      "Name": "Scene",
+      "Tooltip": "Open a scene, or the next one",
+      "Icon": "imgs/action-scene",
+      "PropertyInspectorPath": "ui/scene.html",
+      "DisableAutomaticStates": true,
+      "States": [
+        {
+          "Image": "imgs/key-scene",
+          "TitleAlignment": "bottom",
+          "FontSize": 11
+        },
+        {
+          "Image": "imgs/key-scene-on",
+          "TitleAlignment": "bottom",
+          "FontSize": 11
+        }
+      ],
+      "Controllers": [
+        "Keypad"
+      ]
+    },
+    {
+      "UUID": "id.kurohiko.waku.zones",
+      "Name": "Zones",
+      "Tooltip": "Turn the zones of the open scene on or off (shows the current state)",
+      "Icon": "imgs/action-zones",
+      "PropertyInspectorPath": "ui/zones.html",
+      "DisableAutomaticStates": true,
+      "States": [
+        {
+          "Image": "imgs/key-zones-on",
+          "TitleAlignment": "bottom",
+          "FontSize": 11
+        },
+        {
+          "Image": "imgs/key-zones-off",
+          "TitleAlignment": "bottom",
+          "FontSize": 11
+        }
+      ],
+      "Controllers": [
+        "Keypad"
+      ]
+    },
+    {
+      "UUID": "id.kurohiko.waku.label",
+      "Name": "Name labels",
+      "Tooltip": "Show or hide the name labels (shows the current state)",
+      "Icon": "imgs/action-label",
+      "PropertyInspectorPath": "ui/label.html",
+      "DisableAutomaticStates": true,
+      "States": [
+        {
+          "Image": "imgs/key-label-on",
+          "TitleAlignment": "bottom",
+          "FontSize": 11
+        },
+        {
+          "Image": "imgs/key-label-off",
+          "TitleAlignment": "bottom",
+          "FontSize": 11
+        }
+      ],
+      "Controllers": [
+        "Keypad"
+      ]
+    },
+    {
+      "UUID": "id.kurohiko.waku.undo",
+      "Name": "Undo",
+      "Tooltip": "Undo the last change in Waku",
+      "Icon": "imgs/action-undo",
+      "States": [
+        {
+          "Image": "imgs/key-undo",
+          "TitleAlignment": "bottom",
+          "FontSize": 11
+        }
+      ],
+      "Controllers": [
+        "Keypad"
+      ]
     }
   ]
 }

@@ -453,7 +453,7 @@ test('plugin Stream Deck (role deck): status dari control diteruskan, perintah d
   await next(c, isLayout);
   c.send(JSON.stringify({ type: 'deck_state', state: { presets: [{ id: 'p1', name: 'Main', slots: [1, 2] }], templates: [{ key: 'neon', name: 'Neon' }], layouts: [{ key: 'left', name: 'Rata kiri (satu kolom)', short: 'Rata kiri' }], template: 'neon', detect: 1, extra: 'x' } }));
   const s = await next(d, m => m.type === 'state' && m.control);
-  assert.deepEqual(s.state, { presets: [{ id: 'p1', name: 'Main' }], templates: [{ key: 'neon', name: 'Neon' }], layouts: [{ key: 'left', name: 'Rata kiri (satu kolom)', short: 'Rata kiri' }], template: 'neon', detect: true });
+  assert.deepEqual(s.state, { presets: [{ id: 'p1', name: 'Main' }], templates: [{ key: 'neon', name: 'Neon' }], layouts: [{ key: 'left', name: 'Rata kiri (satu kolom)', short: 'Rata kiri' }], template: 'neon', detect: true, party: false, scenes: [], scene: '', zones: false, label: false });
 
   d.send(JSON.stringify({ type: 'cmd', action: { type: 'preset', id: 'p1', evil: 1 } }));
   d.send(JSON.stringify({ type: 'cmd', action: { type: 'preset', id: '../x' } })); // id tidak valid: dibuang

@@ -14,7 +14,7 @@ const MAX_SLOTS = 16;
 // makeNewSlot(slots, src): slot baru yang sudah dijepit. discord(): status Discord (null = tidak dipakai).
 // onSave({ slots, greenMin, selectedId }): draft yang disimpan; pemanggil yang menggabungkannya ke layout.
 // callArea(): Kalibrasi tersimpan (null = default). onSave juga menerima call (undefined = tidak diubah).
-export function createCropDialog({ video, frame, slots, greenMin, selected, makeNewSlot, discord, callArea: savedCall, selfTile, onSave }) {
+export function createCropDialog({ video, frame, slots, greenMin, selected, makeNewSlot, discord, callArea: savedCall, selfTile, shares, onSave }) {
   const dlg = $('cropDialog');
   let draft = null; // { slots, slot (yang sedang diedit), greenMin }
   let els = null; // { crop, probe, refs }
@@ -69,7 +69,7 @@ export function createCropDialog({ video, frame, slots, greenMin, selected, make
 
   // ---- Kalibrasi: kotak biru = area panggilan Discord, garis putus-putus = tile hasil rumus untuk jumlah frame sekarang ----
   let calibrating = false;
-  const partyFrame = () => ({ ...frame(), call: draft.call });
+  const partyFrame = () => ({ ...frame(), call: draft.call, shares: shares?.() });
   function buildCal() {
     const stage = $('dlgStage');
     stage.querySelectorAll('.box, .probe, .refbox, .guide, .matchbox, .calbox, .caltile').forEach(e => e.remove());

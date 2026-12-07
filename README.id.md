@@ -27,8 +27,12 @@ Waku memotong kamera teman co-op dari jendela Discord, menyusunnya jadi satu tam
   - **Nonaktif**: frame tidak pernah menyala.
 - Gaya tile: sudut, border, bayangan, label nama, efek bicara (naik, goyang, glow, gelembung), dan beberapa template siap pakai.
 - Virtual frame dari gambar (PNG, JPG, GIF bergerak, WebP).
-- Preset susunan yang bisa disematkan dan diurutkan, template susunan otomatis, aksi massal, guide, dan magnet.
-- Shortcut global dan plugin Stream Deck untuk ganti preset, template, dan deteksi bicara.
+- **Party Voice**: frame mengikuti voice call Discord. Saat ada yang masuk atau keluar, Waku menambah atau menghapus frame-nya dan mengatur crop-nya.
+- **Scene**: beberapa susunan, masing-masing dengan link OBS sendiri, jadi tiap scene OBS bisa menampilkan susunan berbeda.
+- **Zona**: tandai area yang boleh atau tidak boleh ditempati frame (HUD game, kamera kamu), dan susunan otomatis akan menghindarinya.
+- Preset susunan yang bisa difavoritkan dan dicari, susunan otomatis, pilih banyak frame dengan rata dan jarak, aksi massal, dan magnet.
+- Shortcut global dan plugin Stream Deck untuk preset, template, susunan otomatis, scene, zona, label nama, Party Voice, deteksi bicara, dan urungkan.
+- Popup update yang menampilkan apa saja yang baru sebelum kamu memasang.
 - Tetap jalan di tray saat jendelanya ditutup.
 - Bahasa Indonesia dan English.
 
@@ -58,21 +62,32 @@ Deteksi Official memakai API Discord, jadi hanya untuk Discord. Kalau aplikasiny
 
 ## Persiapan di Discord
 
-- Matikan **Show Non-Video Participants**, supaya grid hanya berisi kamera.
-- Klik kanan kamera kamu sendiri, lalu hilangkan centang **Show My Own Camera** kalau tidak ingin ikut tampil.
+- Pakai **Party Voice** Otomatis: nyalakan **Show Non-Video Participants** dan **Show My Own Camera**. Waku menghitung satu tile untuk tiap orang di call, termasuk kamu.
+- Menaruh frame sendiri: matikan **Show Non-Video Participants** supaya grid hanya berisi kamera, dan hilangkan centang **Show My Own Camera** kalau tidak ingin ikut tampil.
 - Jangan ganti tema atau ukuran jendela Discord saat live, karena crop bisa meleset.
 - Perhatikan Streamer Mode, karena bisa mengubah posisi overlay Discord.
 
 ## Cara pakai
 
-1. **Hubungkan ke OBS.** Di OBS tambahkan **Browser Source** berukuran 1920x1080. Isi URL dengan alamat preview yang tampil di bar atas Waku (ada tombol salin di sebelahnya), misalnya `http://localhost:6966/preview`.
+1. **Hubungkan ke OBS.** Di OBS tambahkan **Browser Source** berukuran 1920x1080. Klik **Salin link OBS** di ujung tab scene di atas kanvas, lalu tempel sebagai URL. Link itu milik scene yang sedang dibuka.
 2. **Capture Discord.** Klik **Capture**, lalu pilih jendela Discord (bertanda *Discord*). Jangan minimize jendela Discord selama live. Jendela boleh tertutup jendela lain.
 3. **Tambah frame.** Klik **Tambah frame**, atur kotak crop pas di kamera orangnya, beri nama, lalu **Simpan**. Ikon pensil di tile untuk mengedit lagi.
-4. **Atur tampilan.** Geser dan ubah ukuran tile di kanvas. Tahan **Alt** sambil menarik sudut atau sisi untuk memotong tanpa mengubah skala. Pilih template di tab **Tema**.
+4. **Atur tampilan.** Geser dan ubah ukuran tile di kanvas. Tahan **Alt** sambil menarik sudut atau sisi untuk memotong tanpa mengubah skala. Pilih beberapa tile dengan Ctrl+klik untuk meratakan atau mengatur jaraknya. Pilih template di tab **Tampilan**.
 5. **Pilih deteksi bicara.** Di popup edit frame, pilih **Nonaktif**, **Manual**, atau **Official**.
 6. **Simpan preset.** Di tab **Preset**, simpan susunan sekarang. Tombol preset di bawah kanvas menerapkannya dalam satu klik.
 
 Panduan singkat juga ada di tombol **?** di dalam aplikasi.
+
+## Party Voice, scene, dan zona
+
+- **Party Voice** (di bawah kanvas) mengatur crop frame mengikuti grid call Discord, jadi kamu tidak perlu crop tiap orang satu per satu.
+  - **Otomatis** mengikuti voice call: jumlah frame, nama, dan status bicara diambil dari Discord. Butuh Discord Deteksi Suara tersambung (lihat di bawah).
+  - **Manual**: pilih sendiri jumlah orang di call. **Kamera saya** memberi tahu Waku tile mana milikmu.
+  - Ada yang share screen? Klik kanan avatarnya di strip Party Voice, lalu tandai sedang share screen, supaya urutan frame tetap benar.
+  - **Kalibrasi** menandai area call kalau jendela Discord tidak maximize atau crop meleset.
+- Susunan **Auto** di bawah kanvas menentukan cara frame disusun. **Bebas** membiarkan frame di tempatnya; orang masuk atau keluar hanya menambah atau mengurangi frame.
+- **Scene** adalah tab di atas kanvas. Tiap scene punya susunan, zona, dan link OBS sendiri.
+- **Zona**: klik **Edit zona**, lalu gambar area hijau (frame ditaruh di dalamnya) atau merah (frame menjauh).
 
 ## Deteksi bicara Official (opsional)
 
@@ -89,7 +104,7 @@ Setelah pill Discord di bar atas tersambung, buka popup edit frame, pilih **Offi
 
 ## Shortcut dan Stream Deck
 
-Di tab **Atur → Shortcut dan Stream Deck** kamu bisa membuat shortcut global untuk ganti preset, ganti template, atau menyalakan dan mematikan deteksi bicara. Shortcut tetap berfungsi walau Waku tersembunyi di tray.
+Di tab **Atur → Shortcut dan Stream Deck** kamu bisa membuat shortcut global untuk ganti preset, template, susunan otomatis, dan scene, menyalakan atau mematikan zona, label nama, mode Party Voice, dan deteksi bicara, atau mengurungkan perubahan terakhir. Shortcut tetap berfungsi walau Waku tersembunyi di tray.
 
 Klik **Pasang plugin Stream Deck** untuk memasang plugin-nya, atau pakai aksi **Hotkey** di Stream Deck dengan kombinasi yang sama.
 
@@ -100,7 +115,7 @@ Klik **Pasang plugin Stream Deck** untuk memasang plugin-nya, atau pakai aksi **
 | Tile di OBS hitam atau beku | Jendela Discord kemungkinan di-minimize. Tampilkan lagi jendelanya, atau klik **Capture** ulang. |
 | Port sudah dipakai saat Waku dibuka | Pilih **Pakai port kosong lain**, lalu ganti URL Browser Source di OBS. Port bisa diubah lagi di tab **Atur**. |
 | Crop meleset | Ukuran jendela Discord atau Streamer Mode berubah. Edit frame dan atur ulang crop-nya. |
-| Deteksi Manual menyala terus | Baju, latar, atau green screen berwarna hijau. Geser kotak deteksi atau naikkan ambang di tab **Deteksi**, atau pakai mode **Official**. |
+| Deteksi Manual menyala terus | Baju, latar, atau green screen berwarna hijau. Geser kotak deteksi atau naikkan ambang di tab **Tampilan**, atau pakai mode **Official**. |
 | Discord tidak tersambung | Pastikan aplikasi Discord desktop sedang terbuka, lalu klik pill Discord di bar atas untuk mencoba lagi. |
 
 Untuk melaporkan bug, buka tab **Atur → Laporan bug**, klik **Salin info**, lalu tempel di [Issues](https://github.com/Kurohiko-id/Waku-Discord-Co-op-Webcam-Isolator-Overlay/issues). Laporan ini tidak berisi token atau secret Discord.

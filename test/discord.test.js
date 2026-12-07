@@ -98,17 +98,15 @@ const freshToken = () => {
   return f;
 };
 
-test('perintah RPC yang tidak dijawab berakhir error (bukan menggantung), lalu coba lagi tersambung ulang', async () => {
+test('perintah RPC yang tidak dijawab tidak menggantung: koneksi diputus dan tersambung ulang sendiri, tanpa status error', async () => {
   const fake = await fakeDiscord('timeout', (m, reply) => { if (m.cmd !== 'GET_SELECTED_VOICE_CHANNEL') reply({}); }); // yang ini tidak pernah dijawab
   const tokenFile = freshToken();
   const states = [];
-  const dc = createDiscord({ clientId: '1', clientSecret: 's', tokenFile, pipes: [fake.pipe], timeoutMs: 50, onState: s => states.push(s), onSpeaking: () => {} });
+  const dc = createDiscord({ clientId: '1', clientSecret: 's', tokenFile, pipes: [fake.pipe], timeoutMs: 50, retryMs: 50, onState: s => states.push(s), onSpeaking: () => {} });
   try {
     dc.start();
-    await until(() => states.at(-1)?.status === 'error');
-    assert.match(states.at(-1).error, /GET_SELECTED_VOICE_CHANNEL/);
-    dc.retry();
-    await until(() => fake.socks.length === 2);
+    await until(() => fake.socks.length === 2); // Discord yang baru menyala sering telat menjawab: bukan izin ditolak
+    assert.ok(!states.some(s => s.status === 'error' || s.status === 'authorize'));
   } finally { dc.stop(); fake.close(); fs.rmSync(tokenFile, { force: true }); }
 });
 

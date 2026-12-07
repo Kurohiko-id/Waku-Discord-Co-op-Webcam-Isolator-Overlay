@@ -45,8 +45,9 @@ const selfAt = (self, n) => (self === 'first' ? 0 : self === 'last' ? n - 1 : Nu
 // Nama sudah nama yang tampil di server itu (nick, lalu display name, lalu username; lihat memberName di discord.js).
 // ponytail: anggap Discord mengurutkan tile menurut nama (abaikan huruf besar/kecil) dan "Show Non-Video Participants" nyala.
 // Kalau ternyata meleset: koreksi lewat glow hijau saat hanya kita yang bicara.
-export function partyAuto(members, selfId) {
-  const sorted = [...members].sort((a, b) => String(a.name).localeCompare(String(b.name), undefined, { sensitivity: 'base' }) || (a.id < b.id ? -1 : 1));
+// live: id yang sedang share screen (ditandai sendiri; RPC tidak memberi tanda ini). Discord menaruh mereka di depan, lalu sisanya urut nama.
+export function partyAuto(members, selfId, live = new Set()) {
+  const sorted = [...members].sort((a, b) => live.has(b.id) - live.has(a.id) || String(a.name).localeCompare(String(b.name), undefined, { sensitivity: 'base' }) || (a.id < b.id ? -1 : 1));
   const i = sorted.findIndex(m => m.id === selfId);
   return { n: sorted.length, self: i >= 0 ? i : '', sorted };
 }
@@ -54,8 +55,10 @@ export function partyAuto(members, selfId) {
 // Party Voice N orang: n tile Discord, tile sendiri (self) dilewati, sisanya jadi frame kamera DC 1.. (nama/akun lama dikosongkan,
 // deteksi nonaktif), crop ikut tile. members (urutan tile dari partyAuto, termasuk kita): tiap frame langsung diisi akun pemilik tilenya. Kurang = makeSlot(slots, ref) ditambah; lebih = dibuang. Frame virtual tetap di posisinya di daftar.
 // Mengubah objek slot yang dipakai.
+// frame.shares: jumlah tile share screen; Discord menaruhnya paling depan di grid, jadi tile orang mulai sesudahnya.
 export function partySlots(slots, n, frame, makeSlot, gap = 32, kind, zones, self, members) {
-  const tiles = discordTiles(n, frame);
+  const sh = Math.max(0, frame.shares | 0);
+  const tiles = discordTiles(n + sh, frame).slice(sh);
   const at = selfAt(self, tiles.length);
   if (at >= 0) tiles.splice(at, 1);
   const owners = members?.filter((_, i) => i !== at);

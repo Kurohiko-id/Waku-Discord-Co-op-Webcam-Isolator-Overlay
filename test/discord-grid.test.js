@@ -167,3 +167,21 @@ test('fillBox: zona hijau diisi grid sebesar mungkin, sedikit = besar sampai sis
   const virt = { ...newSlot('v', 0), image: 'x.png', place: { x: 5, y: 5, w: 50, h: 50 } };
   assert.deepEqual(fillBox([virt, ...cams(2)], box1, 20)[0].place, virt.place); // frame virtual tidak dipindah
 });
+
+test('Share: tile share screen di depan grid dilewati, tile orang mulai sesudahnya', async () => {
+  const { partySlots, discordTiles } = await import('../public/shared/discord-grid.js');
+  const { newSlot } = await import('../public/shared/layout.js');
+  const make = (slots) => newSlot('n' + slots.length, slots.length);
+  const f = { w: 1920, h: 1032, shares: 2 }, t = discordTiles(7, f); // 2 share + 5 orang, kita tile orang pertama
+  const crops = partySlots([], 5, f, make, 32, 'bottom', [], 0).slots.map(s => s.crop);
+  assert.equal(crops.length, 4);
+  crops.forEach((c, i) => assert.ok(Math.abs(c.x - t[i + 3].x) < 1 && Math.abs(c.y - t[i + 3].y) < 1, 'frame ' + i));
+});
+
+test('partyAuto: yang share screen di depan, sisanya urut nama', async () => {
+  const { partyAuto } = await import('../public/shared/discord-grid.js');
+  const members = [{ id: 'me', name: 'AAAAA' }, { id: 'b', name: 'Binx' }, { id: 'x', name: 'aXo' }, { id: 'k', name: 'Kawai' }];
+  const a = partyAuto(members, 'me', new Set(['b']));
+  assert.deepEqual(a.sorted.map(m => m.name), ['Binx', 'AAAAA', 'aXo', 'Kawai']);
+  assert.equal(a.self, 1);
+});

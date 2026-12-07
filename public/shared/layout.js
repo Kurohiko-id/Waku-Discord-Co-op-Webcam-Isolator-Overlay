@@ -2,7 +2,10 @@ import { validateStyle, validatePartialStyle, TEMPLATES, DEFAULT_TEMPLATE } from
 import { clampRect, ratioHeight } from './geometry.js';
 import { validateZones, validateZoneSets, MAX_ZONE_SETS } from './zones.js';
 
-const MAX_SLOTS = 16;
+const MAX_SLOTS = 16; // batas tambah frame manual dan frame yang dibawa saat ganti preset
+// Batas yang diterima server: Party Voice sampai 16 kamera + virtual frame (tambah manual berhenti di 16, jadi paling banyak 31).
+// Lebih kecil dari itu server menolak diam-diam dan OBS tertinggal di susunan lama.
+const MAX_STORED = 32;
 export const FPS_CHOICES = [15, 24, 30, 60];
 export const TRANSITION_CHOICES = [0, 250, 400, 700]; // durasi animasi pindah preset di OBS (ms); 0 = mati
 const DEFAULT_GREEN_MIN = 0.02; // outline Discord yang asli tipis: hanya ~3% kotak deteksi yang hijau
@@ -32,7 +35,7 @@ const virtualImage = s => typeof s.image === 'string' && IMAGE_PATH.test(s.image
 
 // Daftar slot yang valid, atau null bila ada yang rusak, id kembar, atau terlalu banyak.
 function validateSlots(list) {
-  if (!Array.isArray(list) || list.length > MAX_SLOTS) return null;
+  if (!Array.isArray(list) || list.length > MAX_STORED) return null;
   const slots = [];
   for (const s of list) {
     const crop = rect(s?.crop);

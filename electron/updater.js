@@ -11,8 +11,9 @@
 const notesOf = (n, version) => (Array.isArray(n) ? n.filter(x => x?.note).map(x => ({ version: x.version, note: x.note }))
   : typeof n === 'string' && n ? [{ version, note: n }] : []);
 const today = () => new Date().toDateString();
+const SKIP_MS = 14 * 864e5; // 'Lewati versi ini' berlaku 14 hari, lalu popup mengingatkan lagi
 
-export function createUpdater({ updater, packaged, send, log = () => {}, store = memoryStore() }) {
+export function createUpdater({ updater, packaged, send, log = () => {}, store = memoryStore(), now = Date.now }) {
   let state = { status: packaged ? 'idle' : 'dev' };
   let manual = false, lastErr = null;
   const set = s => { state = s; send(state); };
@@ -39,8 +40,10 @@ export function createUpdater({ updater, packaged, send, log = () => {}, store =
     updater.on('update-available', info => {
       const version = info?.version, notes = notesOf(info?.releaseNotes, version), prefs = store.get();
       log('update_available', { version });
-      const s = { status: 'available', version, ...(notes.length && { notes }) };
-      if (version === prefs.skip) s.skipped = true;
+      // fullChangelog memberi satu entri per versi yang terlewat: itulah jumlah ketinggalannya
+      const behind = Array.isArray(info?.releaseNotes) ? info.releaseNotes.length : 0;
+      const s = { status: 'available', version, ...(notes.length && { notes }), ...(behind > 1 && { behind }) };
+      if (version === prefs.skip && now() - (prefs.skipAt ?? 0) < SKIP_MS) s.skipped = true;
       else if (!manual && prefs.day !== today()) { s.prompt = true; store.set({ ...prefs, day: today() }); }
       set(s);
     });
@@ -63,10 +66,10 @@ export function createUpdater({ updater, packaged, send, log = () => {}, store =
       if (state.prompt) { const { prompt, ...rest } = state; state = rest; }
       return state;
     },
-    // Lewati versi ini: tidak ada popup atau tanda Update lagi sampai versi yang lebih baru keluar
+    // Lewati versi ini: tidak ada popup atau tanda Update selama 14 hari, atau sampai versi yang lebih baru keluar
     skip() {
       if (state.status !== 'available') return state;
-      store.set({ ...store.get(), skip: state.version });
+      store.set({ ...store.get(), skip: state.version, skipAt: now() });
       const { prompt, ...rest } = state;
       set({ ...rest, skipped: true });
       return state;

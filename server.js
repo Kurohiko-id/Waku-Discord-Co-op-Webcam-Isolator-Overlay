@@ -32,7 +32,14 @@ const emptyLayout = () => validateLayout({ slots: [] });
 // File yang ada tapi rusak/tidak valid disalin ke .bad dulu: commit berikutnya akan menimpanya.
 function readLayout(file, onBad) {
   let raw;
-  try { raw = fs.readFileSync(file, 'utf8'); } catch { return validateLayout({ slots: [], presets: defaultPresets() }); } // belum ada (instalasi baru): mulai dengan preset bawaan
+  try { raw = fs.readFileSync(file, 'utf8'); } catch (e) {
+    if (e.code === 'ENOENT') return validateLayout({ slots: [], presets: defaultPresets() }); // belum ada (instalasi baru): mulai dengan preset bawaan
+    // Ada tapi sedang tidak bisa dibaca (antivirus, sinkronisasi): coba lagi 2 detik. Tetap gagal: jangan mulai kosong,
+    // karena edit pertama akan menimpa layout asli. Lempar; pemanggil gagal start dan dicoba lagi.
+    const wait = new Int32Array(new SharedArrayBuffer(4));
+    for (let i = 0; i < 10 && raw === undefined; i++) { Atomics.wait(wait, 0, 0, 200); try { raw = fs.readFileSync(file, 'utf8'); } catch { /* coba lagi */ } }
+    if (raw === undefined) throw e;
+  }
   let v = null;
   try { v = validateLayout(JSON.parse(raw)); } catch { /* JSON rusak */ }
   if (v) return v;
@@ -241,6 +248,11 @@ export function createServer({
     layouts: (Array.isArray(s?.layouts) ? s.layouts : []).slice(0, 20).map(t => ({ key: str(t?.key), name: str(t?.name, 80), short: str(t?.short, 24) })),
     template: str(s?.template),
     detect: !!s?.detect,
+    party: !!s?.party,
+    scenes: (Array.isArray(s?.scenes) ? s.scenes : []).slice(0, 50).map(x => ({ id: str(x?.id), name: str(x?.name, 80) })),
+    scene: str(s?.scene),
+    zones: !!s?.zones,
+    label: !!s?.label,
   });
   // Control: hanya satu yang aktif (koneksi terbaru). Preview: tiap halaman punya peer connection sendiri, dialamatkan lewat pid.
   let nextPid = 0;
@@ -252,7 +264,7 @@ export function createServer({
   };
   // Gambar unggahan: dipakai bila dirujuk frame virtual di layout, di preset mana pun, atau di daftar virtual frame tersimpan. Yang tidak dipakai boleh dihapus.
   function uploads(clean) {
-    const used = new Set([...layout.slots, ...layout.presets.flatMap(p => p.slots), ...layout.library].map(x => x.image && path.basename(x.image)).filter(Boolean));
+    const used = new Set([...layout.slots, ...[...layout.presets, ...(layout.temp ?? []), ...(layout.zoneSets ?? [])].flatMap(p => p.slots ?? []), ...layout.library].map(x => x.image && path.basename(x.image)).filter(Boolean));
     const out = { count: 0, bytes: 0, unusedCount: 0, unusedBytes: 0, removed: 0 };
     let names = [];
     try { names = fs.readdirSync(uploadDir).filter(n => UPLOAD_NAME.test(n)); } catch { /* belum ada unggahan */ }
@@ -470,6 +482,7 @@ export function createServer({
 
   return {
     log: writeLog,
+    flush: () => { if (persistTimer) writeNow(); }, // layout yang masih menunggu ditulis
     start: () =>
       new Promise((resolve, reject) => {
         httpServer.once('error', reject); // mis. EADDRINUSE: port sudah dipakai server lain
@@ -502,7 +515,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url) || process.parentPort) {
   // kunci data dari aplikasi Electron: dipakai lalu dibuang dari env supaya tidak ikut ke proses lain/laporan
   const secretKey = process.env.WAKU_KEY || null;
   delete process.env.WAKU_KEY;
-  const srv = createServer({
+  let srv;
+  try {
+  srv = createServer({
     port: Number(process.env.PORT) || 1500,
     layoutFile: path.join(data, 'layout.json'),
     logFile: path.join(data, 'logs', 'waku.log'),
@@ -512,6 +527,15 @@ if (process.argv[1] === fileURLToPath(import.meta.url) || process.parentPort) {
     secretKey,
     onFeatures: list => process.parentPort?.postMessage({ type: 'features', list }),
   });
+  } catch (e) { // layout.json tidak bisa dibaca: laporkan, jangan jalan dengan layout kosong
+    console.error(e);
+    process.parentPort?.postMessage({ type: 'error', code: 'layout ' + (e.code ?? 'error') });
+    process.exit(1);
+  }
+  // Aplikasi mau keluar / pindah port: simpan dulu layout yang tertunda. Dibunuh langsung, edit terakhir hilang.
+  const quit = () => { srv.flush(); process.exit(0); };
+  process.parentPort?.on('message', e => { if (e?.data?.type === 'quit') quit(); });
+  process.on('SIGINT', quit); process.on('SIGTERM', quit);
   // Jaring pengaman: satu bug di handler tidak boleh mematikan overlay saat live.
   process.on('uncaughtException', e => { console.error(e); srv.log('server', 'uncaught', { msg: String(e?.stack ?? e).slice(0, 500) }); });
   let port;

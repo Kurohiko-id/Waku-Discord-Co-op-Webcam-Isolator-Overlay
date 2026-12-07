@@ -1,4 +1,4 @@
-// Rata, jarak sama, dan rapikan ala Figma. Masukan dan keluaran: array rect { x, y, w, h } dengan urutan yang sama
+// Rata, jarak sama, dan rapikan. Masukan dan keluaran: array rect { x, y, w, h } dengan urutan yang sama
 // (keluaran salinan baru, masukan tidak diubah). Batas kanvas diurus pemanggil.
 
 export const unionRect = rs => {

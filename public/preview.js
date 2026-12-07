@@ -17,7 +17,10 @@ const speaking = new Set();
 let pc = null;
 let hideTimer = 0;
 
-const ws = connect('preview', onMsg, ok => { if (ok) { ws.send({ type: 'ready' }); log('ws_open', {}); } });
+const ws = connect('preview', onMsg, ok => {
+  if (ok) { ws.send({ type: 'ready' }); log('ws_open', {}); }
+  else if (speaking.size) { speaking.clear(); applySpeaking(); } // server mati: tidak ada yang mematikan efek bicara; saat tersambung lagi server mengirim ulang yang masih bicara
+});
 const log = createLogger(ws);
 log('session_start', { ua: navigator.userAgent, screen: screen.width + 'x' + screen.height, dpr: devicePixelRatio });
 const latStat = new Stat(); // latensi pesan speaking dari halaman kontrol sampai sini (ms)

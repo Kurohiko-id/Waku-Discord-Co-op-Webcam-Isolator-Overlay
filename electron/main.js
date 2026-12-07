@@ -7,6 +7,7 @@ import crypto from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { logDir, mainLog, errMsg, readSettings, saveSettings } from './settings.js';
+import { writeAtomic } from '../secret-store.js';
 import { createShortcuts } from './shortcuts.js';
 import { bugReport } from './bug-report.js';
 import { createUpdater } from './updater.js';
@@ -68,10 +69,11 @@ const showWin = () => { if (!win) { if (port) createWindow(port); return; } if (
 
 // Close = sembunyi ke tray: capture, deteksi bicara, dan video ke OBS tetap jalan. Keluar lewat menu tray.
 const TRAY_T = {
-  id: { open: 'Buka Waku', copy: 'Salin link OBS', stop: 'Hentikan capture', quit: 'Keluar', hidden: 'Waku masih berjalan di sini. Capture dan video ke OBS tetap jalan; keluar lewat menu ikon ini.' },
-  en: { open: 'Open Waku', copy: 'Copy OBS link', stop: 'Stop capture', quit: 'Quit', hidden: 'Waku is still running here. Capture and video to OBS keep going; quit from this icon’s menu.' },
+  id: { open: 'Buka Waku', copy: 'Salin link OBS', stop: 'Hentikan capture', quit: 'Keluar', hidden: 'Waku masih berjalan di sini. Capture dan video ke OBS tetap jalan; keluar lewat menu ikon ini.', crashed: 'Halaman Waku berhenti mendadak dan dimuat ulang. Capture berhenti: mulai capture lagi.' },
+  en: { open: 'Open Waku', copy: 'Copy OBS link', stop: 'Stop capture', quit: 'Quit', hidden: 'Waku is still running here. Capture and video to OBS keep going; quit from this icon’s menu.', crashed: 'The Waku page stopped unexpectedly and was reloaded. Capture stopped: start capture again.' },
 };
 let hintShown = false, capturing = false; // capturing: dilaporkan halaman kontrol
+let crashes = []; // waktu crash renderer dalam semenit terakhir
 function createTray() {
   tray = new Tray(ICON);
   tray.setToolTip('Waku');
@@ -119,12 +121,20 @@ function dataKey() {
   if (!keyCache || Buffer.from(keyCache, 'base64').length !== 32) {
     keyCache = crypto.randomBytes(32).toString('base64');
     fs.mkdirSync(path.dirname(file), { recursive: true });
-    fs.writeFileSync(file, safeStorage.encryptString(keyCache));
+    writeAtomic(file, safeStorage.encryptString(keyCache)); // terpotong = kunci baru, kredensial Discord harus diisi ulang
   }
   return keyCache;
 }
 
 let expectExit = false; // server dimatikan sengaja (pindah port / gagal start): jangan dihidupkan ulang otomatis
+let restartMs = 1000; // jeda mulai ulang: dobel tiap gagal (maks 30 dtk), kembali 1 dtk begitu server siap
+// Server diminta menyimpan layout yang tertunda lalu keluar sendiri; dibunuh hanya bila tidak menjawab.
+const stopServer = child => new Promise(r => {
+  if (!child) return r();
+  const t = setTimeout(() => child.kill(), 1500);
+  child.once('exit', () => { clearTimeout(t); r(); });
+  try { child.postMessage({ type: 'quit' }); } catch { child.kill(); }
+});
 function startServer(onReady) {
   expectExit = false;
   const child = utilityProcess.fork(path.join(root, 'server.js'), [], {
@@ -133,7 +143,7 @@ function startServer(onReady) {
   });
   server = child;
   child.on('message', m => {
-    if (m?.type === 'ready') onReady(m.port);
+    if (m?.type === 'ready') { restartMs = 1000; onReady(m.port); }
     else if (m?.type === 'error') { expectExit = true; onStartError(m.code, onReady); }
     else if (m?.type === 'features' && Array.isArray(m.list)) stats?.features([...m.list, ...(readSettings().shortcuts?.length ? ['f_shortcuts'] : [])]);
   });
@@ -143,7 +153,8 @@ function startServer(onReady) {
     if (quitting || expectExit) return;
     console.error('server berhenti, kode', code);
     mainLog('server_exit', { code });
-    setTimeout(() => startServer(() => {}), 1000);
+    setTimeout(() => startServer(() => {}), restartMs);
+    restartMs = Math.min(restartMs * 2, 30_000); // crash yang selalu terulang tidak boleh memutar proses tiap detik
   });
 }
 
@@ -171,7 +182,7 @@ async function switchPort(p) {
   saveSettings({ port: p });
   expectExit = true;
   const old = server;
-  if (old) await new Promise(r => { old.once('exit', r); old.kill(); });
+  await stopServer(old);
   startServer(newPort => {
     port = newPort;
     if (!win) return createWindow(newPort);
@@ -282,6 +293,19 @@ function createWindow(port) {
   });
   win.webContents.on('will-navigate', (e, url) => { if (!isOwn(url)) e.preventDefault(); });
   win.on('closed', () => { win = null; capturing = false; });
+  // Renderer mati (kehabisan memori, GPU): capture dan video ke OBS ikut berhenti. Muat ulang, tampilkan jendelanya dan beri
+  // tahu lewat tray, supaya tidak berhenti diam-diam saat Waku tersembunyi. Crash beruntun (3x semenit): berhenti memuat ulang.
+  win.webContents.on('render-process-gone', (_e, d) => {
+    if (quitting || !win || d.reason === 'clean-exit') return;
+    capturing = false;
+    const now = Date.now();
+    crashes = crashes.filter(t => now - t < 60_000);
+    if (crashes.push(now) > 3) return;
+    win.webContents.reload();
+    showWin();
+    tray?.displayBalloon({ iconType: 'warning', title: 'Waku', content: TRAY_T[appLang()].crashed });
+  });
+  win.on('unresponsive', () => mainLog('win_unresponsive', {}));
   win.loadURL(origin + '/control');
 }
 
@@ -346,7 +370,7 @@ function captureHandler() {
     // cb({}) juga menolak, tapi Electron melempar "Video was requested..." yang tercatat sebagai error di main.log.
     if (!id) return cb(null);
     // ambil ulang tanpa thumbnail: jendela bisa saja sudah ditutup selama picker terbuka
-    const src = (await desktopCapturer.getSources({ types: ['window', 'screen'], thumbnailSize: { width: 0, height: 0 } })).find(s => s.id === id);
+    const src = (await desktopCapturer.getSources({ types: ['window', 'screen'], thumbnailSize: { width: 0, height: 0 } }).catch(() => [])).find(s => s.id === id); // gagal = tolak, jangan menggantung
     if (!src) return cb(null);
     lastPick = { id: src.id, name: src.name };
     cb({ video: src });
@@ -372,5 +396,12 @@ app.whenReady().then(() => {
 });
 
 app.on('second-instance', showWin); // membuka Waku lagi saat sudah jalan: tampilkan jendela yang ada
-app.on('before-quit', () => { quitting = true; server?.kill(); });
+// Keluar ditahan sebentar sampai server menyimpan layout yang tertunda (edit dalam 0,3 detik terakhir).
+let flushed = false;
+app.on('before-quit', e => {
+  quitting = true;
+  if (flushed || !server) return;
+  e.preventDefault();
+  stopServer(server).then(() => { flushed = true; app.quit(); });
+});
 app.on('window-all-closed', () => {}); // tetap jalan di tray; keluar hanya lewat menu tray (app.quit)

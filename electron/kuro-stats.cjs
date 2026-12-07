@@ -16,7 +16,7 @@ function osName() {
   return process.platform + ' ' + r.split('-')[0];
 }
 
-// Buang semua folder dari pesan/stack error, sisakan nama file + baris (`main.js:202:3`). Sama dengan stripDirs di KOS Deck.
+// Buang semua folder dari pesan/stack error, sisakan nama file + baris (`main.js:202:3`).
 // Menangkap C:\..., C:/..., \\server\..., file:///C:/Users/Budi%20Santoso/... (stack ESM), /home/..., folder di drive mana pun.
 // ' ( ) boleh ada di nama folder (D'Angelo, Program Files (x86)); skema dibatasi dan input dipotong supaya regex tetap cepat.
 // Path harus diawali skema (file:///), drive (C:) atau garis miring yang tidak menempel ke kata sebelumnya,

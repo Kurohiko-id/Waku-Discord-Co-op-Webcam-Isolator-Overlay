@@ -36,7 +36,8 @@ export async function initUpdates({ armed }) {
     $('updNew').textContent = has ? 'v' + v : s.status === 'none' && s.current ? 'v' + s.current : '-';
     $('updNew').className = has ? 'new' : '';
     $('updMsg').textContent = {
-      checking: 'Mengecek update...', none: 'Waku sudah versi terbaru.', available: 'Versi ' + v + ' tersedia.',
+      checking: 'Mengecek update...', none: 'Waku sudah versi terbaru.',
+      available: 'Versi ' + v + ' tersedia.' + (s.behind ? ' Kamu ketinggalan ' + s.behind + ' versi.' : ''),
       downloading: 'Mengunduh versi ' + v + '... ' + (s.percent ?? 0) + '%',
       ready: 'Versi ' + v + ' siap dipasang. Waku akan ditutup sebentar lalu terbuka lagi; capture perlu diulang.',
       error: 'Gagal: ' + (s.msg ?? ''), dev: 'Update hanya tersedia di versi installer.',

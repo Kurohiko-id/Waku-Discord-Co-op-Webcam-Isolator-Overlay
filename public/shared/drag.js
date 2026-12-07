@@ -1,5 +1,11 @@
 // handles: pegangan ubah ukuran, masing-masing dengan data-corner = sudut (nw ne sw se) atau sisi (n s e w); bawaan se.
 // resize(rect, alt, corner): rect dengan sudut seberang tetap di tempat; alt = tombol Alt ditekan.
+// Ada geseran yang sedang berjalan (pointer masih ditekan). Dilepas di window juga: elemen yang digeser bisa sudah
+// dicabut dari halaman, dan pointerup-nya tidak lagi sampai ke elemen itu.
+let active = false;
+export const dragging = () => active;
+if (typeof window !== 'undefined') for (const ev of ['pointerup', 'pointercancel']) window.addEventListener(ev, () => { active = false; }, true);
+
 export function attachDrag(el, handles, { get, scale, canResize, begin, move, resize, end, minW = 32, minH = 18 }) {
   let start = null;
   const down = (mode, corner) => e => {
@@ -8,6 +14,7 @@ export function attachDrag(el, handles, { get, scale, canResize, begin, move, re
     if (mode === 'resize' && !canResize()) return;
     start = { mode, corner, px: e.clientX, py: e.clientY, rect: { ...get() } };
     begin?.(mode);
+    active = true;
     e.currentTarget.setPointerCapture(e.pointerId);
   };
   // Mouse gaming bisa mengirim ratusan pointermove per detik, dan tiap move menata ulang editor:

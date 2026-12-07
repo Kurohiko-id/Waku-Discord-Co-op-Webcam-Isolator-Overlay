@@ -4,11 +4,18 @@
 import fs from 'node:fs';
 import crypto from 'node:crypto';
 
+// Tulis lewat berkas sementara lalu rename: mati listrik di tengah menulis tidak meninggalkan berkas terpotong.
+export function writeAtomic(file, data, opts) {
+  const tmp = file + '.tmp';
+  fs.writeFileSync(tmp, data, opts);
+  fs.renameSync(tmp, file);
+}
+
 export function jsonFile(file) {
   return {
     unreadable: false,
     read() { try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch { return null; } },
-    write(obj) { fs.writeFileSync(file, JSON.stringify(obj), { mode: 0o600 }); },
+    write(obj) { writeAtomic(file, JSON.stringify(obj), { mode: 0o600 }); },
     remove() { fs.rmSync(file, { force: true }); },
   };
 }
@@ -38,7 +45,7 @@ export function encryptedFile(file, keyB64, legacy) {
       const iv = crypto.randomBytes(12);
       const c = crypto.createCipheriv('aes-256-gcm', key, iv);
       const body = Buffer.concat([c.update(JSON.stringify(obj), 'utf8'), c.final()]);
-      fs.writeFileSync(file, Buffer.concat([iv, c.getAuthTag(), body]), { mode: 0o600 });
+      writeAtomic(file, Buffer.concat([iv, c.getAuthTag(), body]), { mode: 0o600 });
       store.unreadable = false;
     },
     remove() { fs.rmSync(file, { force: true }); store.unreadable = false; },

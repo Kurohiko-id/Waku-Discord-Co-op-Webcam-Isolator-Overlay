@@ -26,7 +26,7 @@ const EN = {
   'Bahasa / Language': 'Language / Bahasa',
 
   // rail & drawer
-  'Tema': 'Theme', 'Frame otomatis masuk area hijau, menjauh dari merah': 'Frames go into green areas and stay away from red', 'Pakai zona': 'Use zones', 'Zona baru': 'New zone', 'Dipakai': 'In use', 'Favorit': 'Favorites', 'Preset manual': 'Manual presets', 'Kelola': 'Manage', 'fps': 'fps', 'Scene': 'Scene', 'Daftar scene': 'Scenes', 'Scene baru': 'New scene', 'Minimal satu scene': 'At least one scene is required', 'Tako': 'Tako', 'Sociabuzz': 'Sociabuzz', 'Ko-fi': 'Ko-fi', 'Gaya deteksi bicara': 'Speaking detection style', 'Efek saat bicara, ambang hijau': 'Speaking effect, green threshold', 'Nama di pojok tiap frame': 'Name in the corner of each frame', 'Frame menyala saat orangnya ngomong': 'Frames light up while the person talks', 'Gaya frame': 'Frame style', 'Sudut, garis, efek bicara': 'Corners, border, speaking effect', 'Video, Discord, server': 'Video, Discord, server', 'Edit': 'Edit', 'Frame di kanvas': 'Frames on canvas', 'Tambah ke Favorit': 'Add to Favorites', 'Hapus dari Favorit': 'Remove from Favorites', 'Tampilan': 'Look', 'Urungkan': 'Undo', 'Ulangi': 'Redo', 'Salin': 'Copy', 'Sebelum live': 'Before live', 'Massal': 'Bulk', 'Atur': 'Settings', 'Umum': 'General',
+  'Tema': 'Theme', 'Frame otomatis masuk area hijau, menjauh dari merah': 'Frames go into green areas and stay away from red', 'Pakai zona': 'Use zones', 'Zona baru': 'New zone', 'Dipakai': 'In use', 'Favorit': 'Favorites', 'Preset manual': 'Manual presets', 'Kelola': 'Manage', 'fps': 'fps', 'Scene': 'Scene', 'Daftar scene': 'Scenes', 'Scene baru': 'New scene', 'Minimal satu scene': 'At least one scene is required', 'Tako': 'Tako', 'Sociabuzz': 'Sociabuzz', 'Ko-fi': 'Ko-fi', 'Gaya deteksi bicara': 'Speaking detection style', 'Efek saat bicara, ambang hijau': 'Speaking effect, green threshold', 'Nama di pojok tiap frame': 'Name in the corner of each frame', 'Frame menyala saat orangnya ngomong': 'Frames light up while the person talks', 'Gaya frame': 'Frame style', 'Sudut, garis, efek bicara': 'Corners, border, speaking effect', 'Video, Discord, server': 'Video, Discord, server', 'Edit': 'Edit', 'Frame di kanvas': 'Frames on canvas', 'Tambah ke Favorit': 'Add to Favorites', 'Hapus dari Favorit': 'Remove from Favorites', 'Tampilan': 'Look', 'Urungkan': 'Undo', 'Ulangi': 'Redo', 'Salin': 'Copy', 'Salin link OBS': 'Copy OBS link', 'Scene dan zona': 'Scenes and zones', 'Gaya deteksi bicara (Tampilan) mengatur ambang hijau dan efek saat bicara.': 'Speaking detection style (Look) sets the green threshold and the speaking effect.', 'Otomatis: jumlah frame dan posisi tile kamu mengikuti anggota voice call Discord. Butuh Discord Deteksi Suara tersambung.': 'Auto: the number of frames and your tile position follow the members of the Discord voice call. Needs Discord voice detection connected.', 'Ada yang share screen? Klik kanan avatarnya di strip Party Voice, lalu pilih Tandai sedang share screen. Tile share-nya dilewati dan urutan frame tetap benar.': 'Someone sharing their screen? Right-click their avatar in the Party Voice strip and pick the mark option. Their share tile is skipped and the frame order stays right.', 'Manual: pilih sendiri jumlah orang di call. Kamera saya menentukan tile kamu: Awal, Akhir, atau Auto dari urutan nama.': 'Manual: pick the number of people in the call yourself. My camera sets your tile: First, Last, or Auto from the name order.', 'Kalibrasi: tandai area panggilan Discord kalau jendela Discord tidak maximize atau crop meleset.': 'Calibrate: mark the Discord call area when Discord is not maximized or the crops are off.', 'Tiap scene punya susunan dan zonanya sendiri. Pilih scene lewat tab di atas kanvas; link OBS ikut scene yang dibuka.': 'Each scene has its own layout and zones. Pick a scene with the tabs above the canvas; the OBS link follows the open scene.', 'Edit zona: gambar area hijau (frame ditaruh di dalamnya) atau merah (frame menjauh). Ganti scene atau zona langsung menata ulang frame.': 'Edit zones: draw green areas (frames go inside) or red areas (frames stay away). Switching scene or zone re-arranges the frames right away.', 'Auto di bawah kanvas memilih susunan frame. Bebas: frame tidak dipindah, join dan keluar hanya menambah atau mengurangi frame.': 'Auto below the canvas picks the frame layout. Free: frames stay put, joins and leaves only add or remove frames.', 'Simpan susunan sekarang dengan Simpan preset di tab Preset. Klik preset untuk menerapkannya.': 'Save the current layout with Save preset in the Preset tab. Click a preset to apply it.', 'Preset favorit tampil paling atas. Menu di ujung baris preset untuk ganti nama, favorit, timpa, atau hapus.': 'Favorite presets come first. The menu at the end of a preset row renames, favorites, overwrites or deletes it.', 'Nyalakan Simpan juga nama frame & akun Discord untuk teman mabar tetap. Kalau mati, preset hanya menyimpan susunan.': 'Turn on Also save frame names & Discord accounts for a regular squad. Off, a preset only keeps the layout.', 'Salin link OBS untuk scene ini (Browser Source)': 'Copy the OBS link for this scene (Browser Source)', 'Salin link Browser Source untuk OBS': 'Copy the Browser Source link for OBS', 'Sebelum live': 'Before live', 'Massal': 'Bulk', 'Atur': 'Settings', 'Umum': 'General',
   'Pengaturan': 'Settings', 'Tema & gaya': 'Theme & style', 'Frame terpilih': 'Selected frame', 'Template & preset': 'Templates & presets', 'Aksi massal': 'Bulk actions',
   'Lipat atau buka panel': 'Collapse or expand panel', 'Lipat / buka panel': 'Collapse / expand panel',
 
@@ -104,7 +104,7 @@ const EN = {
   'Hapus semua guide': 'Remove all guides',
   'Tambah frame baru dan atur crop-nya (ukuran disalin dari frame terpilih). Edit frame yang ada lewat ikon pensil di tile.': 'Add a new frame and set its crop (size copied from the selected frame). Edit existing frames with the pencil icon on the tile.',
   'Tambah frame dari gambar (bukan dari capture): tetap punya border, bayangan, dan efek bicara. Status bicara dari Discord.': 'Add a frame from an image (not from capture): it still has border, shadow, and speaking effects. Speaking status comes from Discord.',
-  'Semua tile aktif jadi persis seukuran tile terpilih; rasio crop mereka ikut disamakan supaya video tidak gepeng. Bisa diurungkan.': 'All active tiles become exactly the size of the selected tile; their crop ratios are matched too so video isn’t squashed. Can be undone.',
+  'Samakan ukuran: semua frame aktif jadi persis seukuran frame yang diklik; rasio crop ikut disamakan supaya video tidak gepeng. Bisa diurungkan.': 'Match size: every active frame becomes exactly the size of the clicked frame; crop ratios are matched too so video isn’t squashed. Can be undone.',
   'Tarik dari penggaris kiri atau atas untuk membuat guide. Tarik kembali ke penggaris untuk menghapus.': 'Drag from the left or top ruler to create a guide. Drag it back to the ruler to remove it.',
   'Dukung pengembangan Waku': 'Support Waku’s development',
   'Tampil di kanvas': 'Show on canvas', 'Tidak tampil di kanvas': 'Hidden from canvas',
@@ -128,7 +128,7 @@ const EN = {
   'Perhatikan Streamer Mode, karena bisa mengubah posisi overlay Discord.': 'Watch out for Streamer Mode, as it can move Discord’s overlay.',
   'Capture dan OBS': 'Capture and OBS', 'Klik': 'Click', ', lalu pilih jendela Discord (bertanda': ', then choose the Discord window (marked',
   '). Jangan di-minimize (capture beku); boleh tertutup jendela lain.': '). Don’t minimize it (capture freezes); other windows may cover it.',
-  'Di OBS tambahkan Browser Source 1920x1080 dengan alamat preview di bar atas (tombol salin di sebelahnya).': 'In OBS, add a 1920x1080 Browser Source with the preview address from the top bar (copy button next to it).',
+  'Di OBS tambahkan Browser Source 1920x1080, isi URL-nya dengan link dari tombol Salin link OBS di ujung tab scene.': 'In OBS, add a 1920x1080 Browser Source and paste the link from the Copy OBS link button at the end of the scene tabs.',
   'Bitrate dan FPS diatur di tab': 'Bitrate and FPS are set in the', '; angka yang benar-benar terkirim ke OBS tampil di sana.': 'tab; the numbers actually sent to OBS are shown there.',
   ': atur kotak crop pas di area kamera orangnya, lalu Simpan. Ikon pensil di tile untuk mengedit lagi.': ': fit the crop box to the person’s camera area, then Save. Use the pencil icon on the tile to edit again.',
   ': frame dari gambar (PNG, JPG, GIF, WebP), tanpa capture. Gambarnya bisa digeser dan di-zoom, dengan latar warna atau transparan.': ': a frame from an image (PNG, JPG, GIF, WebP), without capture. The image can be panned and zoomed, with a colored or transparent background.',
@@ -154,7 +154,7 @@ const EN = {
   'buka pengaturan Discord Deteksi Suara': 'open Discord Voice Detection settings',
   'Sumber bicara': 'Speaking source',
   'Hijau terbaca': 'Green read', 'harus naik dan kotaknya menyala.': 'should rise and the box lights up.', 'Kalau': 'If',
-  'tinggi saat orang diam (baju, latar, atau green screen), geser kotaknya atau naikkan ambang di tab Deteksi.': 'is high while the person is silent (clothing, background, or green screen), move the box or raise the threshold in the Detection tab.',
+  'tinggi saat orang diam (baju, latar, atau green screen), geser kotaknya atau naikkan ambang hijau.': 'is high while the person is silent (clothing, background, or green screen), move the box or raise the green threshold.',
   'Simpan susunan sekarang di tab': 'Save the current arrangement in the', '; tombol preset di bawah kanvas menerapkannya dalam satu klik.': 'tab; the preset buttons below the canvas apply it in one click.',
   'membuat semua frame persis seukuran frame terpilih.': 'makes all frames exactly the size of the selected frame.',
 
@@ -198,7 +198,7 @@ const EN = {
 
   // Discord
   'Discord belum dibuka': 'Discord isn’t open', 'menyambung...': 'connecting...', 'klik Authorize di Discord': 'click Authorize in Discord',
-  'Otomatis': 'Auto', 'Manual': 'Manual', 'Mode Party Voice': 'Party Voice mode', 'Pilih jumlah orang dan posisi kamera kamu sendiri': 'Pick the number of people and your camera position yourself', 'Mulai Capture': 'Start Capture', 'Stop Capture': 'Stop Capture', 'Tanpa zona': 'No zones', 'Otomatis: jumlah frame dan posisi tile kamu mengikuti anggota voice call Discord (butuh Discord tersambung di tab Atur)': 'Auto: frame count and your tile position follow the members of the Discord voice call (needs Discord connected in the Setup tab)', 'Otomatis butuh Discord tersambung (tab Atur) dan kamu ada di voice call.': 'Auto needs Discord connected (Setup tab) and you in a voice call.', 'menunggu voice call': 'waiting for a voice call', 'atur Discord dulu di tab Atur': 'set up Discord first in the Setup tab',
+  'Otomatis': 'Auto', 'Manual': 'Manual', 'Mode Party Voice': 'Party Voice mode', 'Pilih jumlah orang dan posisi kamera kamu sendiri': 'Pick the number of people and your camera position yourself', 'Mulai Capture': 'Start Capture', 'Stop Capture': 'Stop Capture', 'Tanpa zona': 'No zones', 'Otomatis: jumlah frame dan posisi tile kamu mengikuti anggota voice call Discord (butuh Discord tersambung di tab Atur)': 'Auto: frame count and your tile position follow the members of the Discord voice call (needs Discord connected in the Setup tab)', 'Otomatis butuh Discord tersambung (tab Atur) dan kamu ada di voice call.': 'Auto needs Discord connected (Setup tab) and you in a voice call.', 'menunggu voice call': 'waiting for a voice call', 'atur Discord dulu di tab Atur': 'set up Discord first in the Setup tab', 'Atur Discord dulu': 'Set up Discord first', 'Discord belum tersambung, atur': 'Discord not connected, set up', 'menyambung ke Discord...': 'connecting to Discord...', 'Otomatis butuh Discord tersambung dan kamu ada di voice call.': 'Auto needs Discord connected and you in a voice call.',
   'izin ditolak': 'permission denied', 'gagal': 'failed', 'klik coba lagi': 'click to retry',
   'di panggilan': 'in a call', 'belum masuk voice': 'not in voice', 'tersambung': 'connected',
   'Discord tidak berjalan': 'Discord isn’t running', 'koneksi Discord putus': 'Discord connection lost',
@@ -226,7 +226,7 @@ const EN = {
   'Ganti preset, template, dan deteksi bicara dari keyboard atau Stream Deck.': 'Switch presets, templates, and speaking detection from the keyboard or Stream Deck.',
   'Tambah shortcut, pilih aksinya, lalu klik Atur tombol dan tekan kombinasinya (misalnya Ctrl+Alt+1). Berlaku di mana saja, walau Waku tersembunyi di tray. Untuk Stream Deck, pakai aksi': 'Add a shortcut, pick its action, then click Set key and press the combination (for example Ctrl+Alt+1). Works anywhere, even when Waku is hidden in the tray. For Stream Deck, use a',
   'dengan kombinasi yang sama.': 'action with the same combination.',
-  'Template berikutnya': 'Next template', 'Deteksi bicara nyala/mati': 'Speaking detection on/off', 'Tekan kombinasi...': 'Press a combination...',
+  'Template berikutnya': 'Next template', 'Deteksi bicara nyala/mati': 'Speaking detection on/off', 'Party Voice Otomatis/Manual': 'Party Voice Auto/Manual', 'Party Voice Otomatis': 'Party Voice Auto', 'Party Voice Manual': 'Party Voice Manual', 'Scene berikutnya': 'Next scene', 'Zona nyala/mati': 'Zones on/off', 'Label nama nyala/mati': 'Name labels on/off', 'Tutup popup Crop dulu sebelum ganti jumlah orang': 'Close the Crop popup before changing the number of people', 'Tutup popup Crop dulu sebelum ganti scene': 'Close the Crop popup before switching scenes', 'Scene untuk tombol ini sudah dihapus': 'The scene for this button was deleted', 'Belum ada scene': 'No scenes yet', 'Scene ini belum punya zona': 'This scene has no zones yet', 'Tekan kombinasi...': 'Press a combination...',
   'Tambah shortcut': 'Add shortcut', 'Pilih aksi...': 'Choose an action...', 'Aksi': 'Action', 'Atur tombol': 'Set key', 'Hapus shortcut': 'Delete shortcut',
   'Belum ada shortcut.': 'No shortcuts yet.', 'Setiap baris harus punya aksi dan tombol.': 'Every row needs an action and a key.',
   'Preset: (sudah dihapus)': 'Preset: (deleted)', 'Preset untuk shortcut ini sudah dihapus': 'The preset for this shortcut was deleted',
@@ -243,7 +243,7 @@ const EN = {
   'Restart & pasang': 'Restart & install', 'Klik lagi untuk restart': 'Click again to restart', 'siap': 'ready',
   'Ada versi baru Waku. Klik untuk melihat.': 'A new version of Waku is available. Click to view.',
   'Update Waku': 'Update Waku', 'Versi sekarang': 'Current version', 'Versi terbaru': 'Latest version', 'Alasan kenapa harus update': 'Why you should update', 'Lihat semua perubahan': 'See all changes',
-  'Lewati versi ini': 'Skip this version', 'Nanti': 'Later', 'Coba lagi': 'Try again',
+  'Lewati versi ini': 'Skip this version', 'Tidak diingatkan soal versi ini selama 14 hari': 'No reminders about this version for 14 days', 'Nanti': 'Later', 'Coba lagi': 'Try again',
   'Belum ada rilis yang bisa diunduh.': 'No release available to download yet.', 'Tidak bisa terhubung ke GitHub. Cek koneksi internet.': 'Can’t reach GitHub. Check your internet connection.',
 
   // export / import preset
@@ -281,6 +281,7 @@ const EN = {
 const plural = (n, w) => n + ' ' + w + (Number(n) === 1 ? '' : 's');
 const PATTERNS = [
   [/^(\d+) frame$/, (_, n) => plural(n, 'frame')],
+  [/^(\d+) area$/, (_, n) => plural(n, 'area')],
   [/^Terapkan preset \((\d+) frame\)$/, (_, n) => `Apply preset (${plural(n, 'frame')})`],
   [/^Preset "(.*)" diterapkan · (\d+) virtual frame gambarnya hilang$/s, (_, p, n) => `Preset "${p}" applied · ${n} virtual frame${n === '1' ? '' : 's'} missing an image`],
   [/^Preset "(.*)" diterapkan$/s, 'Preset "$1" applied'],
@@ -319,10 +320,13 @@ const PATTERNS = [
   [/^Urutan tile \(alfabet\): (.*)\. Butuh "Show Non-Video Participants" menyala di Discord\.$/s, 'Tile order (alphabetical): $1. Needs "Show Non-Video Participants" on in Discord.'],
   [/^Preset: (.*)$/s, 'Preset: $1'],
   [/^Susunan: (.*)$/s, (_, t) => 'Layout: ' + tr(t)],
+  [/^Party Voice: (\d+) orang$/, 'Party Voice: $1 people'],
+  [/^Scene: (.*)$/s, 'Scene: $1'],
   [/^Sebelum template (.*)$/s, (_, t) => 'Before template ' + tr(t)],
   [/^Sebelum (.*)$/s, 'Before $1'],
   [/^Port (\d+) sedang dipakai program lain\.$/, 'Port $1 is in use by another program.'],
   [/^Versi (.+) tersedia\.$/, 'Version $1 is available.'],
+  [/^Versi (.+) tersedia\. Kamu ketinggalan (\d+) versi\.$/, 'Version $1 is available. You are $2 versions behind.'],
   [/^Lihat versi (.+)$/, 'View version $1'],
   [/^Mengunduh versi (.+)\.\.\. (\d+)%$/, 'Downloading version $1... $2%'],
   [/^Versi (.+) siap dipasang\. Waku akan ditutup sebentar lalu terbuka lagi; capture perlu diulang\.$/, 'Version $1 is ready to install. Waku will close briefly and reopen; you’ll need to capture again.'],

@@ -22,7 +22,7 @@ export function validateZoneSets(list) {
   return (Array.isArray(list) ? list : [])
     .filter(s => s && typeof s.id === 'string' && s.id && !seen.has(s.id) && seen.add(s.id))
     .slice(0, MAX_ZONE_SETS)
-    .map(s => ({ id: s.id.slice(0, 40), name: String(s.name ?? '').trim().slice(0, 40) || 'Zona', rects: validateZones({ rects: s.rects }).rects, ...(typeof s.kind === 'string' && /^[a-z0-9-]{1,24}$/.test(s.kind) ? { kind: s.kind } : {}) })); // kind: susunan Party Voice scene itu
+    .map(s => ({ id: s.id.slice(0, 40), name: String(s.name ?? '').trim().slice(0, 40) || 'Zona', rects: validateZones({ rects: s.rects }).rects, ...(typeof s.kind === 'string' && /^[a-z0-9-]{1,24}$/.test(s.kind) ? { kind: s.kind } : {}), ...(s.off === true ? { off: true } : {}) })); // kind: susunan Party Voice scene itu
 }
 
 // Semua zona -> daftar kotak terlarang untuk avoidZones: zona blok + area kanvas di luar gabungan zona hijau

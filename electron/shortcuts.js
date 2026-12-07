@@ -1,5 +1,6 @@
 // Shortcut global (juga untuk tombol Hotkey Stream Deck), diatur sendiri oleh pengguna; awalnya kosong.
-// Setiap baris: { key: accelerator Electron, action: { type: 'preset', id } | { type: 'template', key? } | { type: 'layout', kind } | { type: 'detect' } }.
+// Setiap baris: { key: accelerator Electron, action: { type: 'preset', id } | { type: 'template', key? } | { type: 'layout', kind } | { type: 'detect' }
+// | { type: 'party', n | set } | { type: 'scene', id? } | { type: 'zones' } | { type: 'label' } | { type: 'undo' } }.
 // Aksinya dijalankan oleh halaman kontrol, walau jendelanya disembunyikan.
 // Tanpa import electron: globalShortcut dan penyimpanan diberikan pemanggil, jadi validasinya bisa dites di Node.
 
@@ -12,6 +13,14 @@ export function cleanAction(a) {
   if (a?.type === 'template') return ID_RE.test(a.key) ? { type: 'template', key: a.key } : { type: 'template' };
   if (a?.type === 'layout' && typeof a.kind === 'string' && ID_RE.test(a.kind)) return { type: 'layout', kind: a.kind };
   if (a?.type === 'detect') return ['on', 'off'].includes(a.set) ? { type: 'detect', set: a.set } : { type: 'detect' };
+  // Party Voice: n = jumlah orang (mode Manual), set = auto/manual, kosong = bergantian
+  if (a?.type === 'party') {
+    if (Number.isInteger(a.n) && a.n >= 2 && a.n <= 16) return { type: 'party', n: a.n };
+    return ['auto', 'manual'].includes(a.set) ? { type: 'party', set: a.set } : { type: 'party' };
+  }
+  if (a?.type === 'scene') return ID_RE.test(a.id) ? { type: 'scene', id: a.id } : { type: 'scene' }; // tanpa id = scene berikutnya
+  if (a?.type === 'zones' || a?.type === 'label') return ['on', 'off'].includes(a.set) ? { type: a.type, set: a.set } : { type: a.type };
+  if (a?.type === 'undo') return { type: 'undo' };
   return null;
 }
 

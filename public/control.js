@@ -1,7 +1,7 @@
 import { connect } from '/shared/ws.js';
 import { newSlot, newSlotFrom, nextSlotName, presetOrder, mergeDraft, presetSlots, shownSlots, applyPresetSlots, virtualLibrary, rememberVirtual, forgetVirtual, withVirtualSources, rescaleSlots, MAX_PRESETS, MAX_TEMP } from '/shared/layout.js';
 import { snapRect, snapSpacing, alignedLines, ratioHeight, clampRect, resizeCorner, cropFromTile, overlaps } from '/shared/geometry.js';
-import { attachDrag } from '/shared/drag.js';
+import { attachDrag, dragging } from '/shared/drag.js';
 import { place, showGuides, showMatch, showGaps, addCorners } from '/editor-dom.js';
 import { createCropDialog } from '/crop-dialog.js';
 import { createVirtualDialog } from '/virtual-dialog.js';
@@ -244,9 +244,14 @@ function drawKinds() {
   for (const b of document.querySelectorAll('.kind')) b.setAttribute('aria-pressed', String(b.dataset.kind === (($('aKind').value || partyMemo) ?? '')));
 }
 const setUndo = on => { for (const id of ['bUndo', 'pUndo', 'aUndo']) $(id).disabled = !on; };
+// Awal sesi massal: susunan dan pilihan Party Voice sebelum sesi dicatat, supaya Urungkan mengembalikan dua-duanya.
+// Setelah preset diterapkan, snapshot masih layout sebelum preset (untuk Urungkan): aksi massal harus mulai dari layout sekarang.
+function beginBulk() {
+  if (bulk.snapshot && !bulk.preset) return;
+  bulk.snapshot = structuredClone(layout.slots); bulk.memo = partyMemo; bulk.preset = false; setUndo(true);
+}
 function runBulk(transition = false) {
-  // setelah preset diterapkan, snapshot masih layout sebelum preset (untuk Urungkan): aksi massal harus mulai dari layout sekarang
-  if (!bulk.snapshot || bulk.preset) { bulk.snapshot = structuredClone(layout.slots); bulk.preset = false; setUndo(true); }
+  beginBulk();
   let slots = structuredClone(bulk.snapshot);
   if (bulk.ratio) slots = sameRatio(slots, bulk.ratio, frame(), CANVAS);
   if (bulk.auto) slots = keepOutOfZones(autoLayout(slots, bulk.auto.kind, bulk.auto.gap, CANVAS), bulk.auto.kind, bulk.auto.gap);
@@ -255,6 +260,8 @@ function runBulk(transition = false) {
     if (bulk.grid) slots = toGrid(slots, Number($('bCols').value), Number($('bGap').value), CANVAS);
   }
   layout.slots = slots;
+  // ukuran / grid diatur sendiri: keluar dari susunan otomatis, supaya join atau keluar berikutnya tidak menata ulang hasilnya
+  if ((bulk.width || bulk.grid) && !bulk.auto && partyMemo !== 'free') { partyMemo = 'free'; drawKinds(); }
   renderSoon(); // slider mengirim input ~60x/detik: bangun ulang editor paling sering sekali per frame
   clearTimeout(bulkTimer);
   bulkAnim ||= transition; // true = template otomatis dipilih: dianimasikan di OBS, walau slider menyusul dalam 60 ms
@@ -273,6 +280,7 @@ $('bRatio').onchange = e => { bulk.ratio = Number(e.target.value) || null; runBu
 const undoBulk = () => {
   if (!bulk.snapshot) return;
   layout.slots = bulk.snapshot;
+  partyMemo = bulk.memo; // pilihan Party Voice ikut kembali: join berikutnya tidak menerapkan lagi yang baru diurungkan
   resetBulk();
   $('bRatio').value = '';
   render();
@@ -284,8 +292,9 @@ $('aUndo').onclick = undoBulk;
 // template otomatis: langsung berlaku (dari kondisi sebelum sesi), jadi bisa diganti-ganti dan diurungkan
 $('aKind').onchange = e => {
   if (!e.target.value) return;
-  partyMemo = e.target.value; // Party Voice berikutnya memakai susunan ini
   if (!bulk.snapshot || bulk.preset) pushTemp('template ' + e.target.selectedOptions[0].text); // awal sesi template: susunan sebelumnya ke Temp
+  beginBulk(); // sebelum partyMemo diganti: Urungkan kembali ke pilihan lama
+  partyMemo = e.target.value; // Party Voice berikutnya memakai susunan ini
   bulk.width = false; bulk.grid = false;
   bulk.auto = { kind: e.target.value, gap: Number($('aGap').value) };
   runBulk(true);
@@ -555,7 +564,7 @@ function pushTemp(name) {
 // exact: kembali ke catatan Temp apa adanya (tanpa membawa frame Discord dari susunan sekarang).
 let presetSeq = 0;
 async function applyPreset(p, exact = false) {
-  const seq = ++presetSeq;
+  const seq = ++presetSeq, memo = partyMemo;
   partyMemo = null; // preset manual punya posisi sendiri: Party Voice kembali ke aturan jumlah orang
   pushTemp(exact ? 'Temp ' + tempTime(p.t) : p.name || 'Tanpa nama');
   for (const s of layout.slots) if (s.image) layout.library = rememberVirtual(layout.library, s); // virtual frame yang hilang dari kanvas tetap tersimpan
@@ -568,6 +577,7 @@ async function applyPreset(p, exact = false) {
   if (gone.size) next = next.filter(s => !gone.has(s.image));
   resetBulk();
   bulk.snapshot = structuredClone(layout.slots); // supaya bisa diurungkan
+  bulk.memo = memo;
   bulk.preset = true;
   setUndo(true);
   for (const [id, on] of speaking) if (on) ws.send({ type: 'speaking', slotId: id, speaking: false });
@@ -647,7 +657,7 @@ $('lblChip').onclick = () => { onGeneralStyle('label', { show: !layout.style.lab
 $('capChip').onclick = () => (stream ? stopCapture(true) : $('capture').click()); // aktif: hentikan; mati: capture
 
 // transition = true: pindah preset, OBS menganimasikan perpindahannya
-const sendLayout = (transition = false) => { const sc = openScene(); if (sc) sc.kind = partyMemo || undefined; record(); ws.send({ type: 'layout', layout, transition: transition === true }); };
+const sendLayout = (transition = false) => { const sc = openScene(); if (sc) sc.kind = partyMemo || undefined; record(); ws.send({ type: 'layout', layout, transition: transition === true }); reportDeck(); };
 
 // ---- urungkan / ulangi (Ctrl+Z, Ctrl+Y atau Ctrl+Shift+Z) ----
 // Tiap layout yang dikirim dicatat. Perubahan beruntun (drag mengirim ~20x/detik) yang jaraknya < 500 ms
@@ -1190,22 +1200,27 @@ function makeNewSlot(slots, src) {
 // (mis. ada yang main game Discord: tile aktivitasnya ikut dihitung). Discord belum tersambung: tidak ada tile yang dilewati.
 function selfNow() {
   if (layout.settings.selfTile !== 'auto') return layout.settings.selfTile;
-  return discord?.status === 'ready' && discord.channel ? partyAuto(discord.members, discord.selfId).self : '';
+  return discord?.status === 'ready' && discord.channel ? partyAuto(discord.members, discord.selfId, sharing).self : '';
 }
+// Yang sedang share screen: klik kanan avatar di strip Otomatis (tidak disimpan; RPC Discord tidak memberi tanda ini).
+// Tiap orang yang share = satu tile share di depan grid Discord, dilewati Party Voice.
+const sharing = new Set();
+const shareCount = () => (discord?.members ?? []).filter(m => sharing.has(m.id)).length;
+const partyCall = () => ({ ...frame(), call: layout.settings.callArea, shares: shareCount() });
 function applyParty(n, self, members) {
   if (!n) return;
   if (self === undefined) {
     self = selfNow();
-    if (layout.settings.selfTile === 'auto' && self !== '') { const a = partyAuto(discord.members, discord.selfId); if (a.n === n) members = a.sorted; } // jumlah sama dengan call: akun per frame ikut diisi
+    if (layout.settings.selfTile === 'auto' && self !== '') { const a = partyAuto(discord.members, discord.selfId, sharing); if (a.n === n) members = a.sorted; } // jumlah sama dengan call: akun per frame ikut diisi
   }
   pushTemp('Party Voice');
   partyMemo ||= partyKind(n - selfSkip(self));
-  const { slots, dropped } = partySlots(layout.slots, n, { ...frame(), call: layout.settings.callArea }, makeNewSlot, Number($('aGap').value), partyMemo, activeZones(), self, members);
+  const { slots, dropped } = partySlots(layout.slots, n, partyCall(), makeNewSlot, Number($('aGap').value), partyMemo, activeZones(), self, members);
   for (const id of dropped) { setSpeaking(id, false); speaking.delete(id); debouncers.delete(id); lastRatio.delete(id); if (selected === id) selected = null; }
   layout.slots = fillBox(slots, layout.zones?.on ? allowBox(layout.zones.rects) : null, Number($('aGap').value)); // zona hijau: frame mengisi kotaknya
   // Scene lain yang sudah punya susunan sendiri ikut ditata ulang: jumlah orang sama, susunan dan area blok/izin masing-masing.
   // ponytail: Ctrl+Z / Temp hanya mengembalikan scene yang dibuka.
-  const call = { ...frame(), call: layout.settings.callArea }, gap = Number($('aGap').value);
+  const call = partyCall(), gap = Number($('aGap').value);
   for (const sc of layout.zoneSets ?? []) {
     if (sc.slots && sc.id !== layout.zones.set) sc.slots = fillBox(partySlots(sc.slots, n, call, makeNewSlot, gap, sc.kind || 'free', blockRects(sc.rects), self, members).slots, allowBox(sc.rects), gap);
   }
@@ -1223,33 +1238,59 @@ function partyAutoRun() {
   if (!layout?.settings.partyAuto) { autoKey = ''; return; }
   const who = $('partyWho');
   if (discord?.status !== 'ready' || !discord.channel) {
-    who.textContent = discord ? 'menunggu voice call' : 'atur Discord dulu di tab Atur';
-    who.title = 'Otomatis butuh Discord tersambung (tab Atur) dan kamu ada di voice call.';
+    // belum diatur atau gagal tersambung: tombol yang langsung membuka popup Discord Deteksi Suara
+    if (!discord || ['denied', 'error', 'off'].includes(discord.status)) {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'who-set';
+      b.textContent = discord ? 'Discord belum tersambung, atur' : 'Atur Discord dulu';
+      b.onclick = () => $('dcOpen').click();
+      who.replaceChildren(b);
+    } else who.textContent = discord.status === 'ready' ? 'menunggu voice call' : DC_TEXT[discord.status] ?? 'menyambung ke Discord...';
+    who.title = 'Otomatis butuh Discord tersambung dan kamu ada di voice call.';
     return;
   }
-  const { n, self, sorted } = partyAuto(discord.members, discord.selfId);
-  // strip avatar: inisial tiap anggota urut tile, akun kita bercincin aksen
+  const inCall = new Set(discord.members.map(m => m.id)), gone = [...sharing].filter(id => !inCall.has(id));
+  gone.forEach(id => sharing.delete(id)); // yang share keluar call: tile share-nya ikut hilang
+  const { n, self, sorted } = partyAuto(discord.members, discord.selfId, sharing);
+  // strip avatar: inisial tiap anggota urut tile, akun kita bercincin aksen; klik = tandai/lepas "sedang share screen"
   const av = document.createElement('span');
   av.className = 'av';
   av.append(...sorted.map((m, i) => {
     const d = document.createElement('i');
+    d.title = m.name + (sharing.has(m.id) ? ' sedang share screen. Klik kanan untuk melepas tanda.' : '. Klik kanan untuk menandai sedang share screen.');
+    d.classList.toggle('live', sharing.has(m.id));
+    d.oncontextmenu = e => { // menu kecil (menu preset dipakai ulang), bukan langsung menandai: tidak salah tandai saat live
+      e.preventDefault();
+      const on = sharing.has(m.id);
+      $('pMenu').replaceChildren(presetBtn(on ? 'Lepas tanda share screen ' + m.name : 'Tandai ' + m.name + ' sedang share screen', () => {
+        if (on) sharing.delete(m.id); else sharing.add(m.id);
+        $('pMenu').hidePopover(); partyAutoRun();
+      }));
+      popoverAt($('pMenu'), d);
+    };
     d.textContent = ([...String(m.name)][0] ?? '?').toUpperCase();
     d.style.background = 'hsl(' + ([...String(m.id)].reduce((h, c) => h * 31 + c.charCodeAt(0), 7) % 360) + ' 38% 42%)';
-    if (i === self) d.className = 'me';
+    if (i === self) d.classList.add('me');
     return d;
   }));
   const tx = document.createElement('span');
   tx.textContent = n + ' di call · ' + (n - selfSkip(self)) + ' frame' + (self === '' ? '' : ' · kamu ke-' + (self + 1));
   who.replaceChildren(av, tx);
-  who.title = 'Urutan tile (alfabet): ' + sorted.map((m, i) => (i === self ? '▶ ' : '') + m.name).join(', ') + '. Butuh "Show Non-Video Participants" menyala di Discord.';
+  who.title = 'Urutan tile (yang share dulu, lalu alfabet): ' + sorted.map((m, i) => (i === self ? '▶ ' : '') + m.name).join(', ') + '. Butuh "Show Non-Video Participants" menyala di Discord.';
   // tanpa capture ukuran jendela Discord belum diketahui: tunggu, dipanggil lagi saat capture mulai atau ukurannya berubah
   if (n < 2 || !video.videoWidth) return; // sendirian: frame dibiarkan
-  const key = self + ':' + sorted.map(m => m.id).join(',') + '@' + video.videoWidth + 'x' + video.videoHeight; // anggota berganti dengan jumlah sama: akun per frame tetap diperbarui
+  const key = shareCount() + '|' + self + ':' + sorted.map(m => m.id).join(',') + '@' + video.videoWidth + 'x' + video.videoHeight; // anggota berganti dengan jumlah sama: akun per frame tetap diperbarui
   if (key === autoKey) return;
   // baru dinyalakan atau capture baru mulai: langsung; anggota join/keluar beruntun: tunggu 1 dtk agar diterapkan sekali
-  autoTimer = setTimeout(() => { autoKey = key; applyParty(n, self, sorted); }, autoKey ? 1000 : 0);
+  // popup Edit frame terbuka atau frame sedang digeser: tunggu selesai. Menata ulang di bawahnya membuat Simpan menimpa
+  // susunan baru (frame orang baru hilang) dan memutus geseran.
+  const apply = () => {
+    if (cropDlg.isOpen() || dragging()) { autoTimer = setTimeout(apply, 500); return; }
+    autoKey = key; applyParty(n, self, sorted);
+  };
+  autoTimer = setTimeout(apply, autoKey ? 1000 : 0);
 }
-const setPartyAuto = on => { if (layout.settings.partyAuto === on) return; layout.settings.partyAuto = on; commit(); render(); partyAutoRun(); };
+const setPartyAuto = on => { if (layout.settings.partyAuto === on) return; if (!on) sharing.clear(); layout.settings.partyAuto = on; commit(); render(); partyAutoRun(); };
 $('partyAutoBtn').onclick = () => setPartyAuto(true);
 $('partyManBtn').onclick = () => setPartyAuto(false);
 
@@ -1301,6 +1342,7 @@ const cropDlg = createCropDialog({
   discord: () => discord,
   callArea: () => layout.settings.callArea,
   selfTile: () => selfNow(),
+  shares: shareCount,
   onSave({ slots, greenMin, selectedId, party, call }) {
     layout.settings.callArea = call;
     const merged = mergeDraft(layout.slots, slots, frame(), CANVAS);
@@ -1485,6 +1527,16 @@ const firstHit = new Map(); // slotId -> waktu pertama hijau terbaca (untuk dela
 const speakStart = new Map();
 let speakInfo = {};
 
+// Scene lain punya id frame sendiri. Frame orang yang sama di sana (akun Discord sama, atau crop kamera sama) ikut diberi
+// tahu, supaya link OBS yang dikunci ke scene itu tetap menyala saat orangnya bicara.
+function twins(id) {
+  const s = layout.slots.find(x => x.id === id), out = [];
+  if (!s) return out;
+  const same = t => t.id !== id && (s.discordId ? t.discordId === s.discordId
+    : !t.image && !t.discordId && !s.image && ['x', 'y', 'w', 'h'].every(k => Math.abs(t.crop[k] - s.crop[k]) < 2));
+  for (const sc of layout.zoneSets ?? []) for (const t of sc.slots ?? []) if (same(t)) out.push(t.id);
+  return out;
+}
 function setSpeaking(id, now) {
   const was = speaking.get(id);
   if (!!was === now) return; // slot yang belum pernah bicara (undefined) tidak perlu mengirim "false"
@@ -1493,7 +1545,7 @@ function setSpeaking(id, now) {
   else if (was) log('speak_off', { slot: name, durMs: speakStart.has(id) ? Math.round(performance.now() - speakStart.get(id)) : undefined });
   speaking.set(id, now);
   boxes.get(id)?.tile.classList.toggle('speaking', now);
-  ws.send({ type: 'speaking', slotId: id, speaking: now, t: Date.now() });
+  for (const x of [id, ...twins(id)]) ws.send({ type: 'speaking', slotId: x, speaking: now, t: Date.now() });
 }
 
 function detectTick() {
@@ -1547,6 +1599,8 @@ function onDiscord(st) {
   discord = st;
   if (st.status !== 'ready') dSpeaking.clear();
   const ready = st.status === 'ready';
+  // Discord tersambung: Kamera saya yang belum diatur (–) jadi Auto, posisi tile kita dari urutan nama di call
+  if (ready && layout?.settings.selfTile === '') { layout.settings.selfTile = 'auto'; commit(); render(); }
   $('dcChip').hidden = false;
   $('dcState').textContent = ready ? (st.channel ? st.channel.name || 'di panggilan' : 'belum masuk voice') : DC_TEXT[st.status] ?? st.status;
   $('dcState').className = ready && st.channel ? 'on' : 'off';
@@ -1660,7 +1714,7 @@ function syncQuick() {
   $('qBitrateVal').textContent = $('qBitrate').value;
   quickForm.update(layout.style);
 }
-const popUnder = (pop, btn) => { const r = $(btn).getBoundingClientRect(); Object.assign($(pop).style, { left: r.left + 'px', top: r.bottom + 6 + 'px' }); };
+const popUnder = (pop, btn) => { const r = $(btn).getBoundingClientRect(); Object.assign($(pop).style, { left: r.left + 'px', top: r.bottom + 6 + 'px', maxHeight: innerHeight - r.bottom - 18 + 'px' }); }; // jendela pendek: isi popover digulir, tidak terpotong
 $('quickCfg').addEventListener('beforetoggle', e => {
   if (e.newState !== 'open') return;
   syncQuick();
@@ -1670,6 +1724,8 @@ $('quickCfg').addEventListener('beforetoggle', e => {
 // ---- Zona (bawah kolom AUTO): kotak yang dihindari (merah) atau diizinkan (hijau) template AUTO dan Party Voice ----
 // Tombol Zona menyalakan/mematikan, dropdown memilih zona tersimpan, pensil membuka popup gambar (zone-dialog.js).
 let zoneKey = '', zoneSetKey = '';
+// Nyala/mati zona diingat per scene (off), supaya pindah scene lalu balik tidak menyalakannya lagi.
+function setZonesOn(on) { layout.zones.on = on; const sc = openScene(); if (sc) { if (on) delete sc.off; else sc.off = true; } }
 function activeZones() { return layout.zones?.on ? blockRects(layout.zones.rects) : []; }
 function keepOutOfZones(slots, kind, gap, quiet = false) {
   const zs = activeZones();
@@ -1687,7 +1743,7 @@ function useZoneSet(id) {
   if (!s) return;
   if (s !== cur) {
     if (cur) { cur.slots = structuredClone(layout.slots); cur.kind = partyMemo ?? undefined; } // susunan Party Voice ikut disimpan per scene
-    for (const [sid, on] of speaking) if (on) ws.send({ type: 'speaking', slotId: sid, speaking: false });
+    for (const [sid, on] of speaking) if (on) for (const x of [sid, ...twins(sid)]) ws.send({ type: 'speaking', slotId: x, speaking: false });
     speaking.clear(); debouncers.clear(); lastRatio.clear();
     resetBulk();
     if (s.slots) layout.slots = s.slots;
@@ -1697,7 +1753,7 @@ function useZoneSet(id) {
     if (!layout.slots.some(x => x.id === selected)) selected = null;
     group.clear();
   }
-  layout.zones = { on: s.rects.length > 0, rects: structuredClone(s.rects), set: s.id };
+  layout.zones = { on: s.rects.length > 0 && !s.off, rects: structuredClone(s.rects), set: s.id };
   render(); renderZones();
   sendLayout(s !== cur); // pindah scene dianimasikan seperti pindah preset
 }
@@ -1789,7 +1845,7 @@ function renderZoneTabs(z, sets) {
     b.dataset.id = s.id;
     b.setAttribute('aria-pressed', String(cur === s.id));
     const txt = document.createElement('span');
-    txt.append(s.name, Object.assign(document.createElement('small'), { textContent: s.rects.length + ' kotak' }));
+    txt.append(s.name, Object.assign(document.createElement('small'), { textContent: s.rects.length + ' area' }));
     b.append(thumb(s.rects), txt, Object.assign(document.createElement('em'), { textContent: 'Dipakai' }));
     b.onclick = () => useZoneSet(s.id);
     return b;
@@ -1847,7 +1903,7 @@ const zoneDlg = createZoneDialog({
 $('zoneBtn').onclick = () => {
   const z = layout.zones;
   if (!z.rects.length) return zoneDlg.open(); // scene belum punya area: gambar dulu
-  z.on = !z.on;
+  setZonesOn(!z.on);
   commit(); renderZones(); zoneRelayout();
 };
 $('zoneSet').onchange = e => useZoneSet(e.target.value);
@@ -1947,13 +2003,15 @@ if (window.wakuApp?.onCommand) {
   applyState(await window.wakuApp.shortcuts());
 
   // Aksi di dropdown disandikan "jenis:nilai": preset:<id>, template:<kunci> (kosong = berikutnya), layout:<jenis>, detect:
-  const encode = a => (a ? a.type + ':' + (a.id ?? a.key ?? a.kind ?? '') : '');
+  const encode = a => (a ? a.type + ':' + (a.id ?? a.key ?? a.kind ?? a.set ?? (a.n ? 'n' + a.n : '')) : '');
   const decode = v => {
     const [type, val] = [v.slice(0, v.indexOf(':')), v.slice(v.indexOf(':') + 1)];
     if (type === 'preset') return { type, id: val };
     if (type === 'template') return val ? { type, key: val } : { type };
     if (type === 'layout' && val) return { type, kind: val };
-    if (type === 'detect') return { type };
+    if (type === 'detect' || type === 'zones' || type === 'label' || type === 'undo') return { type };
+    if (type === 'party') return /^n\d+$/.test(val) ? { type, n: Number(val.slice(1)) } : ['auto', 'manual'].includes(val) ? { type, set: val } : { type };
+    if (type === 'scene') return val ? { type, id: val } : { type };
     return null;
   };
   function actionOptions(current) {
@@ -1964,6 +2022,11 @@ if (window.wakuApp?.onCommand) {
     for (const [k, t] of Object.entries(TEMPLATES)) opts.push(['template:' + k, 'Template: ' + t.name]);
     for (const o of $('aKind').options) if (o.value) opts.push(['layout:' + o.value, 'Susunan: ' + o.text]);
     opts.push(['detect:', 'Deteksi bicara nyala/mati']);
+    opts.push(['party:', 'Party Voice Otomatis/Manual'], ['party:auto', 'Party Voice Otomatis'], ['party:manual', 'Party Voice Manual']);
+    for (let n = 2; n <= 16; n++) opts.push(['party:n' + n, 'Party Voice: ' + n + ' orang']);
+    opts.push(['scene:', 'Scene berikutnya']);
+    for (const s of layout.zoneSets ?? []) opts.push(['scene:' + s.id, 'Scene: ' + s.name]);
+    opts.push(['zones:', 'Zona nyala/mati'], ['label:', 'Label nama nyala/mati'], ['undo:', 'Urungkan']);
     return opts.map(([v, text]) => new Option(text, v));
   }
 
@@ -2084,7 +2147,28 @@ function runCommand(cmd) {
     const o = [...$('aKind').options].find(x => x.value && x.value === cmd.kind);
     if (cropDlg.isOpen()) setStatus('Tutup popup Crop dulu sebelum ganti susunan');
     else if (o) { applyKind(o.value); setStatus(o.text); }
-  }
+  } else if (cmd?.type === 'party') {
+    if (cmd.n) {
+      if (cropDlg.isOpen()) return setStatus('Tutup popup Crop dulu sebelum ganti jumlah orang');
+      setPartyAuto(false); // jumlah orang dipilih sendiri = mode Manual
+      applyParty(cmd.n);
+    } else setPartyAuto(cmd.set === 'auto' ? true : cmd.set === 'manual' ? false : !layout.settings.partyAuto);
+  } else if (cmd?.type === 'scene') {
+    const sets = layout.zoneSets ?? [], i = sets.findIndex(s => s.id === layout.zones?.set);
+    const s = cmd.id ? sets.find(x => x.id === cmd.id) : sets[(i + 1) % sets.length];
+    if (cropDlg.isOpen()) setStatus('Tutup popup Crop dulu sebelum ganti scene');
+    else if (s) { useZoneSet(s.id); setStatus('Scene: ' + s.name); }
+    else setStatus(cmd.id ? 'Scene untuk tombol ini sudah dihapus' : 'Belum ada scene');
+  } else if (cmd?.type === 'zones') {
+    const z = layout.zones;
+    if (!z?.rects.length) return setStatus('Scene ini belum punya zona');
+    const want = cmd.set === 'on' ? true : cmd.set === 'off' ? false : !z.on;
+    if (want !== z.on) { setZonesOn(want); commit(); renderZones(); zoneRelayout(); }
+  } else if (cmd?.type === 'label') {
+    const want = cmd.set === 'on' ? true : cmd.set === 'off' ? false : !layout.style.label.show;
+    if (want !== layout.style.label.show) { onGeneralStyle('label', { show: want }); generalForm.update(layout.style); }
+  } else if (cmd?.type === 'undo') $('undoBtn').click();
+  reportDeck(); // zona dan scene tidak lewat render(): tombol langsung ikut
 }
 // Status untuk tombol Stream Deck: nama preset, template aktif, deteksi nyala/mati.
 function reportDeck() {
@@ -2094,6 +2178,11 @@ function reportDeck() {
     layouts: [...$('aKind').options].filter(o => o.value).map(o => ({ key: o.value, name: o.text, short: tr(o.dataset.short) })), // short: judul di tombol Stream Deck
     template: layout.template || '',
     detect: !!layout.settings.detectEnabled,
+    party: !!layout.settings.partyAuto,
+    scenes: (layout.zoneSets ?? []).map(s => ({ id: s.id, name: s.name })),
+    scene: layout.zones?.set || '',
+    zones: !!layout.zones?.on,
+    label: !!layout.style?.label?.show,
   };
   const json = JSON.stringify(state);
   if (json !== deckSent && ws.send({ type: 'deck_state', state })) deckSent = json;
