@@ -6,6 +6,7 @@
 
 <p align="center">
   <a href="https://kurohiko.id">kurohiko.id</a> ·
+  <a href="https://ko-fi.com/kurohikoid">Donasi via Ko-fi</a> ·
   <a href="https://saweria.co/Kurohiko">Donasi via Saweria</a> ·
   <a href="https://kurohikotopup.com">Top up game di KurohikoTopUp</a>
 </p>
